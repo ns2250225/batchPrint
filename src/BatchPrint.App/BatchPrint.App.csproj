@@ -34,7 +34,8 @@
     <ProjectReference Include="..\BatchPrint.Worker\BatchPrint.Worker.csproj"
                       ReferenceOutputAssembly="false"
                       OutputItemType="Content"
-                      CopyToOutputDirectory="PreserveNewest" />
+                      CopyToOutputDirectory="PreserveNewest"
+                      Condition="'$(PublishSingleFile)' != 'true'" />
   </ItemGroup>
 
 </Project>

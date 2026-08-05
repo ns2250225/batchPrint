@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using BatchPrint.Core.Enums;
 using BatchPrint.Core.Models;
@@ -105,8 +106,19 @@ public static class Program
 
     private static void WriteResult(WorkerResult r)
     {
-        Console.OutputEncoding = System.Text.Encoding.UTF8;
-        Console.WriteLine(JsonSerializer.Serialize(r));
+        try
+        {
+            // WinExe 无控制台窗口：直接向 stdout 写 UTF-8 字节（App 端以 UTF-8 解码读取 JSON）
+            var json = JsonSerializer.Serialize(r);
+            using var stdout = Console.OpenStandardOutput();
+            var bytes = Encoding.UTF8.GetBytes(json);
+            stdout.Write(bytes, 0, bytes.Length);
+            stdout.Flush();
+        }
+        catch
+        {
+            // stdout 无效（如直接双击运行）时忽略
+        }
     }
 }
 
