@@ -56,7 +56,7 @@ public sealed partial class PrintersViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task RefreshCommandAsync()
+    private async Task RefreshListAsync()
     {
         await _discovery.RefreshAsync();
         RefreshCore();

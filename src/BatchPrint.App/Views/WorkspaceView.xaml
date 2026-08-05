@@ -328,8 +328,8 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button Content="保存任务" Style="{StaticResource SecondaryButton}" Command="{Binding SaveTaskCommand}" />
                     <Button Content="导出 PDF" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPdfCommand}" />
-                    <Button Content="打印前检查" Style="{StaticResource SecondaryButton}" Command="{Binding PreflightAsyncCommand}" />
-                    <Button Content="一键批量打印" Command="{Binding PrintAllAsyncCommand}" Padding="18,8" FontWeight="Bold" />
+                    <Button Content="打印前检查" Style="{StaticResource SecondaryButton}" Command="{Binding PreflightCommand}" />
+                    <Button Content="一键批量打印" Command="{Binding PrintAllCommand}" Padding="18,8" FontWeight="Bold" />
                 </StackPanel>
             </Grid>
         </Border>

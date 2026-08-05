@@ -13,10 +13,10 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-            <Button Content="刷新" Command="{Binding RefreshAsyncCommand}" Padding="12,5" />
-            <Button Content="暂停" Style="{StaticResource SecondaryButton}" Command="{Binding PauseAsyncCommand}" />
-            <Button Content="恢复" Style="{StaticResource SecondaryButton}" Command="{Binding ResumeAsyncCommand}" />
-            <Button Content="取消" Style="{StaticResource SecondaryButton}" Command="{Binding CancelAsyncCommand}" />
+            <Button Content="刷新" Command="{Binding RefreshCommand}" Padding="12,5" />
+            <Button Content="暂停" Style="{StaticResource SecondaryButton}" Command="{Binding PauseCommand}" />
+            <Button Content="恢复" Style="{StaticResource SecondaryButton}" Command="{Binding ResumeCommand}" />
+            <Button Content="取消" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" />
             <Button Content="打开打印队列" Style="{StaticResource SecondaryButton}" Command="{Binding OpenQueueCommand}" />
             <TextBlock Text="{Binding StatusLine}" VerticalAlignment="Center" Margin="12,0"
                        Foreground="{StaticResource BrushTextSecondary}" FontSize="12" />

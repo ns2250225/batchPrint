@@ -11,7 +11,7 @@
         <DockPanel Grid.Column="0" Margin="0,0,8,0">
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6"
                         TextElement.FontSize="12">
-                <Button Content="刷新" Command="{Binding RefreshCommandAsyncCommand}" />
+                <Button Content="刷新" Command="{Binding RefreshListCommand}" />
                 <Button Content="设为应用默认" Style="{StaticResource SecondaryButton}" Command="{Binding SetAppDefaultCommand}" />
             </StackPanel>
             <ListBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedPrinter}" Background="White"

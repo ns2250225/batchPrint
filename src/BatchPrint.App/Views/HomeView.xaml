@@ -51,7 +51,7 @@
             <GroupBox Grid.Column="1" Header="已安装打印机（PRD 14.1）" Margin="6,0">
                 <DockPanel>
                     <Button DockPanel.Dock="Top" Content="刷新 (F5)" Style="{StaticResource SecondaryButton}"
-                            HorizontalAlignment="Right" Command="{Binding RefreshPrintersAsyncCommand}" />
+                            HorizontalAlignment="Right" Command="{Binding RefreshPrintersCommand}" />
                     <ListBox ItemsSource="{Binding Printers}" MaxHeight="140">
                         <ListBox.ItemTemplate>
                             <DataTemplate>

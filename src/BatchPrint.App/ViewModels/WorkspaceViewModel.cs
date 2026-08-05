@@ -419,6 +419,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject
     [RelayCommand]
     private async Task PreflightAsync()
     {
+        _logger.LogInformation("打印前检查被触发（文件数 {Count}）", Files.Count);
         try
         {
             await ConvertAllPendingAsync(print: true);
@@ -438,6 +439,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject
     [RelayCommand]
     private async Task PrintAllAsync()
     {
+        _logger.LogInformation("一键批量打印被触发（文件数 {Count}）", Files.Count);
         try
         {
             await ConvertAllPendingAsync(print: true);
@@ -507,8 +509,10 @@ public sealed partial class WorkspaceViewModel : ObservableObject
         foreach (var w in summary.Warnings.Take(5)) msg.AppendLine($"  ⚠ {w}");
         foreach (var e in summary.Errors.Take(5)) msg.AppendLine($"  ✗ {e}");
 
+        _logger.LogInformation("显示打印前检查弹窗（start={Start}, 任务数={Jobs}）", start, summary.JobCount);
         var r = MessageBox.Show(msg.ToString(), start ? "确认开始打印" : "打印前检查",
             MessageBoxButton.OKCancel, summary.ErrorCount > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+        _logger.LogInformation("弹窗结果：{Result}", r);
         return r == MessageBoxResult.OK;
     }
 
