@@ -7,6 +7,7 @@
         <conv:TypeToBrushConverter x:Key="TypeToBrush" />
         <conv:BooleanToDoubleConverter x:Key="BoolToDouble" />
         <conv:StatusToBrushConverter x:Key="StatusToBrush" />
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -78,6 +79,12 @@
                         <Button Content="◀ 上一页" Style="{StaticResource SecondaryButton}" Command="{Binding PrevPageCommand}" />
                         <TextBlock Text="{Binding PreviewPageLabel}" VerticalAlignment="Center" Margin="10,0" FontSize="12" />
                         <Button Content="下一页 ▶" Style="{StaticResource SecondaryButton}" Command="{Binding NextPageCommand}" />
+                    </StackPanel>
+                    <!-- 转换进度提示 -->
+                    <StackPanel DockPanel.Dock="Top" Margin="10,0,10,4" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+                        <ProgressBar Height="4" IsIndeterminate="True" Foreground="{StaticResource BrushPrimary}" />
+                        <TextBlock Text="{Binding BusyMessage}" FontSize="11" HorizontalAlignment="Center" Margin="0,4,0,0"
+                                   Foreground="{StaticResource BrushTextSecondary}" />
                     </StackPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="预览（渲染比例约 35%）" FontSize="11" Margin="8"
                                Foreground="{StaticResource BrushTextSecondary}" HorizontalAlignment="Center" />

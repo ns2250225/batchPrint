@@ -106,12 +106,32 @@ public sealed partial class WorkspaceViewModel : ObservableObject
     public void LoadFiles(IReadOnlyList<PrintFileItem> items)
     {
         Files.Clear();
-        foreach (var item in items) Files.Add(item);
+        foreach (var item in items)
+        {
+            SubscribeFile(item);
+            Files.Add(item);
+        }
         CurrentProject.Files = Files.ToList();
         CurrentProject.UpdatedAt = DateTimeOffset.Now;
         if (Files.Count > 0) SelectedFile = Files[0];
         UpdateSummary();
         _ = Task.Run(async () => await ConvertAllPendingAsync(print: false));
+    }
+
+    /// <summary>订阅文件属性变化：转换/解析完成后自动刷新预览与列表状态</summary>
+    private void SubscribeFile(PrintFileItem item)
+    {
+        item.PropertyChanged += OnFilePropertyChanged;
+    }
+
+    private void OnFilePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is not PrintFileItem f) return;
+        if (e.PropertyName is nameof(PrintFileItem.ConvertedPdfPath) or nameof(PrintFileItem.ProcessStatus)
+            && SelectedFile == f)
+        {
+            App.Current.Dispatcher.InvokeAsync(UpdatePreviewAsync);
+        }
     }
 
     public void LoadProject(BatchPrintProject project)
@@ -148,6 +168,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject
             var pdfPath = file.DocumentType == DocumentType.Pdf ? file.FilePath : file.ConvertedPdfPath;
             if (string.IsNullOrEmpty(pdfPath) || !File.Exists(pdfPath))
             {
+                // 等待转换/解析完成（完成后通过 PrintFileItem.PropertyChanged 事件驱动刷新预览）
                 PreviewPageLabel = "等待转换后预览";
                 return;
             }
@@ -214,6 +235,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject
             foreach (var item in items)
             {
                 item.Order = Files.Count;
+                SubscribeFile(item);
                 Files.Add(item);
             }
             UpdateSummary();
@@ -396,14 +418,23 @@ public sealed partial class WorkspaceViewModel : ObservableObject
         if (pending.Count == 0) return;
 
         IsBusy = true;
-        BusyMessage = "正在转换文件…";
+        BusyMessage = "正在准备转换…";
+        var total = pending.Count;
+        var done = 0;
         var tasks = pending.Select(async f =>
         {
+            f.ProcessStatus = FileProcessStatus.Converting;
             await _convertGate.WaitAsync();
             try
             {
                 await _conversion.ConvertToPrintableAsync(f);
-                App.Current.Dispatcher.InvokeAsync(() => UpdateSummary());
+                App.Current.Dispatcher.InvokeAsync(() =>
+                {
+                    done++;
+                    BusyMessage = $"正在转换（{done}/{total}）：{f.DisplayName}";
+                    // 转换完成立即刷新当前选中文件的预览（PRD 11.2）
+                    if (SelectedFile == f) UpdatePreviewAsync();
+                });
             }
             finally
             {

@@ -93,9 +93,16 @@ public sealed class FileImportService : IFileImportService
             item.OriginalPageCount = r.PageCount;
             if (r.Success)
             {
-                item.ProcessStatus = item.DocumentType == DocumentType.Pdf
-                    ? FileProcessStatus.Ready
-                    : FileProcessStatus.WaitingConvert;
+                if (item.DocumentType == DocumentType.Pdf)
+                {
+                    // PDF 无需转换：直接可打印，且可立即预览
+                    item.ConvertedPdfPath = item.FilePath;
+                    item.ProcessStatus = FileProcessStatus.Ready;
+                }
+                else
+                {
+                    item.ProcessStatus = FileProcessStatus.WaitingConvert;
+                }
             }
             else
             {

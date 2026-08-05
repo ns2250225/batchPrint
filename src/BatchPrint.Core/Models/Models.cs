@@ -19,7 +19,7 @@ public enum WarningLevel
 }
 
 /// <summary>文件项（PRD §29 PrintFileItem）</summary>
-public sealed class PrintFileItem
+public sealed class PrintFileItem : System.ComponentModel.INotifyPropertyChanged
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public string FilePath { get; set; } = string.Empty;
@@ -33,15 +33,75 @@ public sealed class PrintFileItem
     public int Order { get; set; }
     public Guid? GroupId { get; set; }
     public FilePrintSettings Settings { get; set; } = new();
-    public FileProcessStatus ProcessStatus { get; set; } = FileProcessStatus.WaitingParse;
-    public PrintExecutionStatus PrintStatus { get; set; } = PrintExecutionStatus.NotPrinted;
     public List<PrintWarning> Warnings { get; set; } = new();
-    public string? ConvertedPdfPath { get; set; }         // 转换后的 PDF 缓存
     public ConversionEngine ConversionEngine { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Password { get; set; }                 // PDF 密码（仅内存，不持久化）
-    public bool IsEnabled { get; set; } = true;
-    public string? ErrorMessage { get; set; }
+
+    private FileProcessStatus _processStatus = FileProcessStatus.WaitingParse;
+    public FileProcessStatus ProcessStatus
+    {
+        get => _processStatus;
+        set
+        {
+            if (_processStatus == value) return;
+            _processStatus = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(StatusLabel));
+        }
+    }
+
+    private PrintExecutionStatus _printStatus = PrintExecutionStatus.NotPrinted;
+    public PrintExecutionStatus PrintStatus
+    {
+        get => _printStatus;
+        set
+        {
+            if (_printStatus == value) return;
+            _printStatus = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private string? _convertedPdfPath;
+    public string? ConvertedPdfPath
+    {
+        get => _convertedPdfPath;
+        set
+        {
+            if (_convertedPdfPath == value) return;
+            _convertedPdfPath = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private bool _isEnabled = true;
+    public bool IsEnabled
+    {
+        get => _isEnabled;
+        set
+        {
+            if (_isEnabled == value) return;
+            _isEnabled = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private string? _errorMessage;
+    public string? ErrorMessage
+    {
+        get => _errorMessage;
+        set
+        {
+            if (_errorMessage == value) return;
+            _errorMessage = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+    private void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
 
     public string TypeLabel => DocumentType switch
     {
