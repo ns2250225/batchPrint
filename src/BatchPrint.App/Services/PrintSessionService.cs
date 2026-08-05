@@ -20,7 +20,6 @@ public sealed class PrintSessionService : IAsyncDisposable
 
     private CancellationTokenSource? _cts;
     private Task? _runTask;
-    private readonly SemaphoreSlim _submitGate = new(1, 1);
 
     public event EventHandler<PrintProgressEventArgs>? ProgressChanged;
 
@@ -145,8 +144,16 @@ public sealed class PrintSessionService : IAsyncDisposable
                 });
                 // 等待用户点击继续
                 var tcs = new TaskCompletionSource();
-                _resumeHandlers[job.Id] = tcs;
-                await tcs.Task.ConfigureAwait(false);
+                lock (_resumeLock) _resumeHandlers[job.Id] = tcs;
+                try
+                {
+                    await tcs.Task.ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    job.Status = PrintJobStatus.Cancelled;
+                    continue;
+                }
             }
 
             var attempt = 0;
@@ -196,32 +203,37 @@ public sealed class PrintSessionService : IAsyncDisposable
 
     private readonly List<int> settingsDelays = new() { 5, 15, 60 };
     private readonly Dictionary<Guid, TaskCompletionSource> _resumeHandlers = new();
+    private readonly object _resumeLock = new();
 
     /// <summary>继续被暂停的打印流程（PRD 20.4）</summary>
     public void Resume(Guid? jobId = null)
     {
-        if (jobId != null && _resumeHandlers.TryGetValue(jobId.Value, out var tcs))
+        List<KeyValuePair<Guid, TaskCompletionSource>> pending;
+        lock (_resumeLock)
         {
-            _resumeHandlers.Remove(jobId.Value);
-            tcs.TrySetResult();
-            return;
+            if (jobId != null && _resumeHandlers.TryGetValue(jobId.Value, out var tcs))
+            {
+                _resumeHandlers.Remove(jobId.Value);
+                tcs.TrySetResult();
+                return;
+            }
+            pending = _resumeHandlers.ToList();
+            _resumeHandlers.Clear();
         }
-        foreach (var kv in _resumeHandlers.ToList())
-        {
-            _resumeHandlers.Remove(kv.Key);
-            kv.Value.TrySetResult();
-        }
+        foreach (var kv in pending) kv.Value.TrySetResult();
     }
 
     /// <summary>暂停/取消整个批量打印</summary>
     public void Cancel()
     {
         _cts?.Cancel();
-        foreach (var kv in _resumeHandlers.ToList())
+        List<KeyValuePair<Guid, TaskCompletionSource>> pending;
+        lock (_resumeLock)
         {
-            _resumeHandlers.Remove(kv.Key);
-            kv.Value.TrySetCanceled();
+            pending = _resumeHandlers.ToList();
+            _resumeHandlers.Clear();
         }
+        foreach (var kv in pending) kv.Value.TrySetCanceled();
     }
 
     private void OnQueueChanged(object? sender, QueueChangedEventArgs e)
@@ -246,7 +258,6 @@ public sealed class PrintSessionService : IAsyncDisposable
             }
             _cts.Dispose();
         }
-        _submitGate.Dispose();
     }
 }
 

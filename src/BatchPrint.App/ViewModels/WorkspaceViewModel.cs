@@ -491,7 +491,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject
 
     private void OnPrintProgress(object? sender, PrintProgressEventArgs e)
     {
-        App.Current.Dispatcher.Invoke(() =>
+        App.Current.Dispatcher.InvokeAsync(() =>
         {
             PrintStatus = e.Message;
             if (e.Pause)

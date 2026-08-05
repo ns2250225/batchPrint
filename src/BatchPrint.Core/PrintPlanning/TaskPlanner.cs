@@ -49,18 +49,26 @@ public sealed class TaskPlanner : IPrintPlanningService
                 startNew = lastKey != key;
             }
 
-            // 暂停点：切换纸张/纸盒/介质前（PRD 20.4）—— 记录在上一个任务上
-            if (current != null && !startNew && file.Settings.PaperSize != lastPaper)
-                current.PauseAfter = PausePointKind.BeforePaperChange;
-            if (current != null && !startNew && file.Settings.PaperSource != lastTray)
-                current.PauseAfter = PausePointKind.BeforeTrayChange;
-            if (current != null && !startNew && file.Settings.MediaType != lastMedia)
-                current.PauseAfter = PausePointKind.BeforeMediaChange;
-
-            // 分组暂停
-            if (file.GroupId != null && lastGroup != null && file.GroupId != lastGroup.Id && lastGroup.PauseAfterGroup)
+            // 暂停点：切换纸张/纸盒/介质前（PRD 20.4）—— 记录在上一个任务上。
+            // 分组暂停优先级最高，其次介质 > 纸盒 > 纸张；只在未设置时写入避免覆盖。
+            var pauseFromGroup = file.GroupId != null && lastGroup != null &&
+                                 file.GroupId != lastGroup.Id && lastGroup.PauseAfterGroup;
+            if (current != null && !startNew && pauseFromGroup && current.PauseAfter == PausePointKind.None)
             {
-                if (current != null) { current.PauseAfter = PausePointKind.AfterGroup; current.PauseMessage = lastGroup.PauseMessage; }
+                current.PauseAfter = PausePointKind.AfterGroup;
+                current.PauseMessage = lastGroup!.PauseMessage;
+            }
+            else if (current != null && !startNew && file.Settings.MediaType != lastMedia && current.PauseAfter == PausePointKind.None)
+            {
+                current.PauseAfter = PausePointKind.BeforeMediaChange;
+            }
+            else if (current != null && !startNew && file.Settings.PaperSource != lastTray && current.PauseAfter == PausePointKind.None)
+            {
+                current.PauseAfter = PausePointKind.BeforeTrayChange;
+            }
+            else if (current != null && !startNew && file.Settings.PaperSize != lastPaper && current.PauseAfter == PausePointKind.None)
+            {
+                current.PauseAfter = PausePointKind.BeforePaperChange;
             }
 
             if (startNew || current == null)

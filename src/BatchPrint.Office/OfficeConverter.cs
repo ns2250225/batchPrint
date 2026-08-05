@@ -56,19 +56,23 @@ public sealed class OfficeConverter
             doc = app.Documents.Open(inputPath, ReadOnly: true, AddToRecentFiles: false, Visible: false);
             var pdfPath = Path.Combine(outputDir, $"{Guid.NewGuid():N}.pdf");
 
+            // 页码范围（PRD 15.2）：解析 settings.PageRange 的起止页
             var kind = PageRangeKindOf(settings.PageRange);
+            var from = 1;
+            var to = int.MaxValue;
             if (kind is PageRangeKind.Custom or PageRangeKind.Odd or PageRangeKind.Even)
             {
-                doc.ExportAsFixedFormat(pdfPath, Word.WdExportFormat.wdExportFormatPDF, false,
-                    Word.WdExportOptimizeFor.wdExportOptimizeForPrint,
-                    Word.WdExportRange.wdExportFromTo, 1, int.MaxValue, Word.WdExportItem.wdExportDocumentContent,
-                    true, true, Word.WdExportCreateBookmarks.wdExportCreateNoBookmarks, true, true, false);
-                return pdfPath;
+                var parsed = BatchPrint.Core.Utils.PageRangeParser.Parse(settings.PageRange, int.MaxValue);
+                if (parsed.Count > 0)
+                {
+                    from = parsed.Min();
+                    to = parsed.Max();
+                }
             }
 
             doc.ExportAsFixedFormat(pdfPath, Word.WdExportFormat.wdExportFormatPDF, false,
                 Word.WdExportOptimizeFor.wdExportOptimizeForPrint,
-                Word.WdExportRange.wdExportAllDocument, 1, int.MaxValue, Word.WdExportItem.wdExportDocumentContent,
+                Word.WdExportRange.wdExportFromTo, from, to, Word.WdExportItem.wdExportDocumentContent,
                 true, true, Word.WdExportCreateBookmarks.wdExportCreateNoBookmarks, true, true, false);
             return pdfPath;
         }

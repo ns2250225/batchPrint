@@ -68,16 +68,24 @@ public sealed class PrintSubmissionService : IPrintSubmissionService
         {
             var writer = PrintQueue.CreateXpsDocumentWriter(queue);
             if (writer == null) throw new InvalidOperationException("无法创建 XPS 打印写入器");
-            var submittedAt = DateTime.Now;
+
+            // 提交前记录队列中已有的最新任务提交时间（排除旧任务，降低误配）
+            queue.Refresh();
+            var maxExisting = queue.GetPrintJobInfoCollection()
+                .Select(j => j.TimeJobSubmitted)
+                .DefaultIfEmpty(DateTime.MinValue)
+                .Max();
+
             writer.Write(doc, ticket);
 
-            // 5. 枚举队列获取 Windows Job ID（PRD 20.2 / 21.1）——等待 spooler 完成注册
+            // 5. 枚举队列获取 Windows Job ID（PRD 20.2 / 21.1）——等待 spooler 完成注册。
+            //    仅匹配提交时间晚于既有任务的 job；同一打印机提交为串行，跨打印机在各队列枚举天然隔离。
             for (var i = 0; i < 5; i++)
             {
                 Thread.Sleep(1000);
                 queue.Refresh();
                 var candidates = queue.GetPrintJobInfoCollection()
-                    .Where(j => j.TimeJobSubmitted >= submittedAt.AddSeconds(-60))
+                    .Where(j => j.TimeJobSubmitted > maxExisting)
                     .OrderByDescending(j => j.TimeJobSubmitted)
                     .ToList();
                 if (candidates.Count > 0)

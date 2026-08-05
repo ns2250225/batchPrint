@@ -38,6 +38,7 @@ public sealed class PrintFileItem
     public List<PrintWarning> Warnings { get; set; } = new();
     public string? ConvertedPdfPath { get; set; }         // 转换后的 PDF 缓存
     public ConversionEngine ConversionEngine { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public string? Password { get; set; }                 // PDF 密码（仅内存，不持久化）
     public bool IsEnabled { get; set; } = true;
     public string? ErrorMessage { get; set; }

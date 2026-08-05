@@ -225,9 +225,12 @@ public sealed class PdfRenderService : IPdfRenderService
     private sealed class PdfPageHandle : IDisposable
     {
         public FpdfPageT Page { get; }
+        private bool _disposed;
         public PdfPageHandle(FpdfPageT page) => Page = page;
         public void Dispose()
         {
+            if (_disposed) return;
+            _disposed = true;
             if (Page != null) fpdfview.FPDF_ClosePage(Page);
             GC.SuppressFinalize(this);
         }
