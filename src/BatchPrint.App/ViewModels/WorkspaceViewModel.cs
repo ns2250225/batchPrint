@@ -297,7 +297,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject
     };
     public IReadOnlyList<ScaleMode> ScaleOptions { get; } = new[]
     {
-        ScaleMode.FitToPrintableArea, ScaleMode.ActualSize, ScaleMode.FitToPaper, ScaleMode.FillPaper,
+        ScaleMode.ActualSize, ScaleMode.FitToPrintableArea, ScaleMode.FitToPaper, ScaleMode.FillPaper,
         ScaleMode.ShrinkOversized, ScaleMode.Custom, ScaleMode.AutoRotateAndCenter,
     };
     public IReadOnlyList<PrintQualityMode> QualityOptions { get; } = new[]

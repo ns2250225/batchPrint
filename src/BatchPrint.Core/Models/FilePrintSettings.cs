@@ -83,7 +83,7 @@ public sealed class FilePrintSettings
     public string PaperSize { get; set; } = "A4";
     public string? PaperSource { get; set; }
     public OrientationMode Orientation { get; set; } = OrientationMode.Auto;
-    public ScaleMode ScaleMode { get; set; } = ScaleMode.FitToPrintableArea;
+    public ScaleMode ScaleMode { get; set; } = ScaleMode.ActualSize;
     public double CustomScale { get; set; } = 100;
     public int PagesPerSheet { get; set; } = 1;
     public PagesPerSheetOrder PagesPerSheetOrder { get; set; } = PagesPerSheetOrder.LeftToRight;
