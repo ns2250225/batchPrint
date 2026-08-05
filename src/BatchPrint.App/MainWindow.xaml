@@ -1,0 +1,50 @@
+<Window x:Class="BatchPrint.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:BatchPrint.App.ViewModels"
+        xmlns:views="clr-namespace:BatchPrint.App.Views"
+        Title="批量打印助手 - BatchPrint"
+        Width="1280" Height="800"
+        MinWidth="1024" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BrushBackground}"
+        FontFamily="Microsoft YaHei UI">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:HomeViewModel}"><views:HomeView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:WorkspaceViewModel}"><views:WorkspaceView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:QueueViewModel}"><views:QueueView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PrintersViewModel}"><views:PrintersView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:TemplatesViewModel}"><views:TemplatesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:HistoryViewModel}"><views:HistoryView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="200" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 左侧导航（PRD 9 信息架构） -->
+        <Border Grid.Column="0" Background="White" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="16,18,16,14">
+                    <TextBlock Text="批量打印助手" FontSize="17" FontWeight="Bold" Foreground="{StaticResource BrushPrimary}" />
+                    <TextBlock Text="BatchPrint" FontSize="11" Foreground="{StaticResource BrushTextSecondary}" Margin="0,2,0,0" />
+                </StackPanel>
+                <ListBox DockPanel.Dock="Top"
+                         ItemsSource="{Binding NavItems}"
+                         SelectedItem="{Binding SelectedNavItem}"
+                         ItemContainerStyle="{StaticResource NavItem}"
+                         BorderThickness="0" Background="Transparent" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="16,8">
+                    <TextBlock Text="{Binding EnvironmentLine}" FontSize="11"
+                               Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- 内容区 -->
+        <ContentControl Grid.Column="1" Content="{Binding CurrentView}" Margin="12" />
+    </Grid>
+</Window>

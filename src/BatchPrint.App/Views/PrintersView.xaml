@@ -1,0 +1,95 @@
+<UserControl x:Class="BatchPrint.App.Views.PrintersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="360" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 打印机列表（PRD 14.1） -->
+        <DockPanel Grid.Column="0" Margin="0,0,8,0">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6"
+                        TextElement.FontSize="12">
+                <Button Content="刷新" Command="{Binding RefreshCommandAsyncCommand}" />
+                <Button Content="设为应用默认" Style="{StaticResource SecondaryButton}" Command="{Binding SetAppDefaultCommand}" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedPrinter}" Background="White"
+                     BorderBrush="{StaticResource BrushBorder}" BorderThickness="1">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" />
+                            <TextBlock FontSize="11" Foreground="{StaticResource BrushTextSecondary}">
+                                <Run Text="{Binding StatusLabel}" /><Run Text="　" />
+                                <Run Text="{Binding DriverName}" /><Run Text="　" /><Run Text="{Binding PortName}" />
+                            </TextBlock>
+                            <StackPanel Orientation="Horizontal" TextElement.FontSize="10.5" TextElement.Foreground="{StaticResource BrushTextSecondary}">
+                                <TextBlock Text="{Binding SupportsColor, StringFormat=彩色：{0}}" Margin="0,0,10,0" />
+                                <TextBlock Text="{Binding SupportsDuplex, StringFormat=双面：{0}}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- 能力与操作（PRD 14.3 / 14.5） -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <GroupBox Header="打印机操作">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="打开打印机首选项" Command="{Binding OpenPreferencesCommand}" />
+                        <Button Content="驱动高级属性" Style="{StaticResource SecondaryButton}" Command="{Binding OpenPropertiesCommand}" />
+                        <Button Content="打印测试页" Style="{StaticResource SecondaryButton}" Command="{Binding PrintTestPageCommand}" />
+                        <Button Content="打开 Windows 打印队列" Style="{StaticResource SecondaryButton}" Command="{Binding OpenQueueCommand}" />
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="打印机能力（PRD 14.3：以驱动公开信息为准）">
+                    <StackPanel TextBlock.FontSize="12">
+                        <TextBlock Text="{Binding Capabilities.PrinterName, StringFormat=打印机：{0}, FallbackValue=请选择打印机}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Capabilities.DefaultPaperSize, StringFormat=默认纸张：{0}}" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding Capabilities.SupportsColor, StringFormat=支持彩色：{0}}" />
+                        <TextBlock Text="{Binding Capabilities.SupportsDuplex, StringFormat=支持双面：{0}}" />
+                        <TextBlock Text="{Binding Capabilities.SupportsBorderless, StringFormat=支持无边距：{0}}" />
+                        <TextBlock Text="{Binding Capabilities.Error, StringFormat=错误：{0}}" Foreground="{StaticResource ColorError}" />
+                        <TextBlock Text="纸张：" Margin="0,6,0,0" FontWeight="SemiBold" />
+                        <ItemsControl ItemsSource="{Binding Capabilities.PaperSizes}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                                            CornerRadius="3" Padding="6,2" Margin="2" Background="#F7F7F7">
+                                        <TextBlock Text="{Binding}" FontSize="11" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="纸盒：" Margin="0,6,0,0" FontWeight="SemiBold" />
+                        <ItemsControl ItemsSource="{Binding Capabilities.PaperSources}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                                            CornerRadius="3" Padding="6,2" Margin="2" Background="#F7F7F7">
+                                        <TextBlock Text="{Binding}" FontSize="11" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="分辨率：" Margin="0,6,0,0" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Capabilities.Resolutions.Count, StringFormat={}{0} 档（DPI）}" FontSize="11" />
+                    </StackPanel>
+                </GroupBox>
+
+                <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{StaticResource BrushTextSecondary}"
+                           TextWrapping="Wrap" Margin="4" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

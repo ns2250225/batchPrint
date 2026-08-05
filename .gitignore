@@ -1,0 +1,7 @@
+﻿bin/
+obj/
+.vs/
+*.user
+Tests/
+tests/SmokeTest/bin/
+tests/SmokeTest/obj/

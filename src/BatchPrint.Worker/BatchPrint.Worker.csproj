@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>BatchPrint.Worker</RootNamespace>
+    <AssemblyName>BatchPrint.Worker</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BatchPrint.Core\BatchPrint.Core.csproj" />
+    <ProjectReference Include="..\BatchPrint.Office\BatchPrint.Office.csproj" />
+    <ProjectReference Include="..\BatchPrint.LibreOffice\BatchPrint.LibreOffice.csproj" />
+    <ProjectReference Include="..\BatchPrint.Pdf\BatchPrint.Pdf.csproj" />
+    <ProjectReference Include="..\BatchPrint.Imaging\BatchPrint.Imaging.csproj" />
+  </ItemGroup>
+
+</Project>

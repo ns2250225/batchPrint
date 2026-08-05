@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>BatchPrint.App</RootNamespace>
+    <AssemblyName>BatchPrint</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.1" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="8.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BatchPrint.Core\BatchPrint.Core.csproj" />
+    <ProjectReference Include="..\BatchPrint.Printing\BatchPrint.Printing.csproj" />
+    <ProjectReference Include="..\BatchPrint.Pdf\BatchPrint.Pdf.csproj" />
+    <ProjectReference Include="..\BatchPrint.Imaging\BatchPrint.Imaging.csproj" />
+    <ProjectReference Include="..\BatchPrint.Office\BatchPrint.Office.csproj" />
+    <ProjectReference Include="..\BatchPrint.LibreOffice\BatchPrint.LibreOffice.csproj" />
+    <ProjectReference Include="..\BatchPrint.Persistence\BatchPrint.Persistence.csproj" />
+    <ProjectReference Include="..\BatchPrint.Worker\BatchPrint.Worker.csproj"
+                      ReferenceOutputAssembly="false"
+                      OutputItemType="Content"
+                      CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

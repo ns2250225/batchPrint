@@ -1,0 +1,337 @@
+<UserControl x:Class="BatchPrint.App.Views.WorkspaceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:BatchPrint.App.Converters"
+             Loaded="OnLoaded">
+    <UserControl.Resources>
+        <conv:TypeToBrushConverter x:Key="TypeToBrush" />
+        <conv:BooleanToDoubleConverter x:Key="BoolToDouble" />
+        <conv:StatusToBrushConverter x:Key="StatusToBrush" />
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 三栏布局（PRD 11） -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="360" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：文件列表（PRD 11.1） -->
+            <Border Grid.Column="0" Background="White" BorderBrush="{StaticResource BrushBorder}"
+                    BorderThickness="1" CornerRadius="6" Margin="0,0,6,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8">
+                        <Button Content="添加" Command="{Binding AddFilesCommand}" Padding="10,4" FontSize="12" />
+                        <Button Content="删除" Style="{StaticResource SecondaryButton}" Padding="10,4" FontSize="12"
+                                Command="{Binding RemoveFileCommand}" />
+                        <Button Content="↑" Style="{StaticResource SecondaryButton}" Padding="8,4" FontSize="12"
+                                Command="{Binding MoveUpCommand}" />
+                        <Button Content="↓" Style="{StaticResource SecondaryButton}" Padding="8,4" FontSize="12"
+                                Command="{Binding MoveDownCommand}" />
+                        <Button Content="禁用/启用" Style="{StaticResource SecondaryButton}" Padding="8,4" FontSize="12"
+                                Command="{Binding ToggleEnableCommand}" />
+                    </StackPanel>
+
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding SummaryLine}" FontSize="11" Margin="8"
+                               Foreground="{StaticResource BrushTextSecondary}" />
+
+                    <ListBox ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingPanel.IsVirtualizing="True">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Opacity="{Binding IsEnabled, Converter={StaticResource BoolToDouble}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border CornerRadius="3" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                Background="{Binding DocumentType, Converter={StaticResource TypeToBrush}}">
+                                            <TextBlock Text="{Binding TypeLabel}" FontSize="10" Foreground="White" />
+                                        </Border>
+                                        <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" TextElement.FontSize="10.5"
+                                                TextElement.Foreground="{StaticResource BrushTextSecondary}">
+                                        <TextBlock Text="{Binding SizeLabel}" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding StatusLabel}" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding Settings.PrinterName}" TextTrimming="CharacterEllipsis" MaxWidth="140" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Settings.Copies, StringFormat={}{0} 份}" FontSize="10.5"
+                                               Foreground="{StaticResource BrushTextSecondary}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- 中：预览（PRD 11.2） -->
+            <Border Grid.Column="1" Background="White" BorderBrush="{StaticResource BrushBorder}"
+                    BorderThickness="1" CornerRadius="6" Margin="6,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center" Margin="6">
+                        <Button Content="◀ 上一页" Style="{StaticResource SecondaryButton}" Command="{Binding PrevPageCommand}" />
+                        <TextBlock Text="{Binding PreviewPageLabel}" VerticalAlignment="Center" Margin="10,0" FontSize="12" />
+                        <Button Content="下一页 ▶" Style="{StaticResource SecondaryButton}" Command="{Binding NextPageCommand}" />
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="预览（渲染比例约 35%）" FontSize="11" Margin="8"
+                               Foreground="{StaticResource BrushTextSecondary}" HorizontalAlignment="Center" />
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <Image Source="{Binding PreviewImage}" Stretch="Uniform"
+                               MaxWidth="900" MaxHeight="900" Margin="12" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- 右：打印参数（PRD 11.3 / 15） -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <Border Background="White" BorderBrush="{StaticResource BrushBorder}"
+                        BorderThickness="1" CornerRadius="6" Padding="10" Margin="6,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="打印参数" FontSize="14" FontWeight="Bold" Margin="0,0,0,8" />
+
+                        <GroupBox Header="打印机">
+                            <ComboBox ItemsSource="{Binding Printers}" DisplayMemberPath="Name"
+                                      SelectedValuePath="Name"
+                                      SelectedValue="{Binding SelectedFile.Settings.PrinterName, Mode=TwoWay}"
+                                      SelectionChanged="PrinterCombo_SelectionChanged" />
+                        </GroupBox>
+
+                        <GroupBox Header="基础参数">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="份数" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Text="{Binding SelectedFile.Settings.Copies, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
+                                <TextBlock Grid.Row="1" Text="页码范围" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SelectedFile.Settings.PageRange, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="全部=all；1-5 / 1,3,5 / odd / even / reverse" Margin="0,2" />
+                                <TextBlock Grid.Row="2" Text="逐份打印" VerticalAlignment="Center" />
+                                <CheckBox Grid.Row="2" Grid.Column="1" IsChecked="{Binding SelectedFile.Settings.Collate, Mode=TwoWay}" Margin="0,2" />
+                            </Grid>
+                        </GroupBox>
+
+                        <GroupBox Header="版面 / 颜色 / 双面">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="单双面" VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding DuplexOptions}"
+                                          SelectedItem="{Binding SelectedFile.Settings.Duplex, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="1" Text="彩色" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ColorOptions}"
+                                          SelectedItem="{Binding SelectedFile.Settings.Color, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="2" Text="方向" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding OrientationOptions}"
+                                          SelectedItem="{Binding SelectedFile.Settings.Orientation, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="3" Text="缩放" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding ScaleOptions}"
+                                          SelectedItem="{Binding SelectedFile.Settings.ScaleMode, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="4" Text="自定义%" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding SelectedFile.Settings.CustomScale, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
+                                <TextBlock Grid.Row="5" Text="每张纸页数" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding PagesPerSheetOptions}"
+                                          SelectedItem="{Binding SelectedFile.Settings.PagesPerSheet, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="6" Text="质量" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding QualityOptions}"
+                                          SelectedItem="{Binding SelectedFile.Settings.Quality, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="7" Text="手动双面" VerticalAlignment="Center" />
+                                <CheckBox Grid.Row="7" Grid.Column="1" IsChecked="{Binding SelectedFile.Settings.ManualDuplex, Mode=TwoWay}"
+                                          ToolTip="先打印奇数页，提示翻转后打印偶数页（PRD 15.3）" Margin="0,2" />
+                            </Grid>
+                        </GroupBox>
+
+                        <GroupBox Header="纸张 / 纸盒 / 介质">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="纸张" VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding PaperSizes}" IsEditable="True"
+                                          Text="{Binding SelectedFile.Settings.PaperSize, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="1" Text="纸盒" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding PaperSources}" IsEditable="True"
+                                          Text="{Binding SelectedFile.Settings.PaperSource, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="2" Text="介质" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding MediaTypes}" IsEditable="True"
+                                          Text="{Binding SelectedFile.Settings.MediaType, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="3" Text="DPI" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding DpiValues}"
+                                          SelectedValue="{Binding SelectedFile.Settings.Dpi, Mode=TwoWay}" Margin="0,2" />
+                            </Grid>
+                        </GroupBox>
+
+                        <GroupBox Header="任务规划（PRD 18）">
+                            <StackPanel>
+                                <CheckBox Content="始终作为独立打印任务" IsChecked="{Binding SelectedFile.Settings.ForceIndependentJob, Mode=TwoWay}" />
+                                <CheckBox Content="从新纸张正面开始" Margin="0,4,0,0"
+                                          IsChecked="{Binding SelectedFile.Settings.StartOnNewSheet, Mode=TwoWay}" />
+                                <CheckBox Content="启用分隔页" Margin="0,4,0,0"
+                                          IsChecked="{Binding SelectedFile.Settings.EnableSeparatorPage, Mode=TwoWay}" />
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="水印 / 页眉页脚">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="水印" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="1" IsChecked="{Binding SelectedFile.Settings.WatermarkEnabled, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="1" Text="水印文字" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SelectedFile.Settings.WatermarkText, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="2" Text="页眉" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SelectedFile.Settings.HeaderText, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="3" Text="页脚" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SelectedFile.Settings.FooterText, Mode=TwoWay}"
+                                         ToolTip="{}{page}=页码 {total}=总页数" Margin="0,2" />
+                            </Grid>
+                        </GroupBox>
+
+                        <GroupBox Header="Excel 专属（PRD 7.3）" DataContext="{Binding SelectedFileExcel}">
+                            <StackPanel>
+                                <CheckBox Content="一页宽" IsChecked="{Binding FitToPageWidth, Mode=TwoWay}" />
+                                <CheckBox Content="一页高" IsChecked="{Binding FitToPageHeight, Mode=TwoWay}" />
+                                <CheckBox Content="缩放到单页" IsChecked="{Binding FitToSinglePage, Mode=TwoWay}" />
+                                <CheckBox Content="打印网格线" IsChecked="{Binding PrintGridLines, Mode=TwoWay}" />
+                                <CheckBox Content="打印行列标题" IsChecked="{Binding PrintHeadings, Mode=TwoWay}" />
+                                <CheckBox Content="重复标题行" IsChecked="{Binding RepeatHeaderRows, Mode=TwoWay}" />
+                                <CheckBox Content="自动分页" IsChecked="{Binding AutoPageBreak, Mode=TwoWay}" />
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="PowerPoint 专属（PRD 7.4）" DataContext="{Binding SelectedFilePowerPoint}">
+                            <StackPanel>
+                                <CheckBox Content="包含隐藏幻灯片" IsChecked="{Binding IncludeHiddenSlides, Mode=TwoWay}" />
+                                <CheckBox Content="幻灯片边框" IsChecked="{Binding DrawSlideFrame, Mode=TwoWay}" />
+                                <CheckBox Content="灰度" IsChecked="{Binding Grayscale, Mode=TwoWay}" />
+                                <CheckBox Content="纯黑白" IsChecked="{Binding PureBlackWhite, Mode=TwoWay}" />
+                                <CheckBox Content="高质量图片" IsChecked="{Binding HighQualityImages, Mode=TwoWay}" />
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="图片专属（PRD 7.5）" DataContext="{Binding SelectedFileImage}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="证件照(mm)" VerticalAlignment="Center" FontSize="11" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,2">
+                                    <TextBox Width="40" Text="{Binding IdPhotoWidthMm, Mode=TwoWay}" />
+                                    <TextBlock Text="×" VerticalAlignment="Center" Margin="2" />
+                                    <TextBox Width="40" Text="{Binding IdPhotoHeightMm, Mode=TwoWay}" />
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Text="拼版列" VerticalAlignment="Center" FontSize="11" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Columns, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="2" Text="拼版行" VerticalAlignment="Center" FontSize="11" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Rows, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="3" Text="DPI" VerticalAlignment="Center" FontSize="11" />
+                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Dpi, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="4" Text="灰度" VerticalAlignment="Center" FontSize="11" />
+                                <CheckBox Grid.Row="4" Grid.Column="1" IsChecked="{Binding Grayscale, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="5" Text="黑白" VerticalAlignment="Center" FontSize="11" />
+                                <CheckBox Grid.Row="5" Grid.Column="1" IsChecked="{Binding BlackWhite, Mode=TwoWay}" Margin="0,2" />
+                            </Grid>
+                        </GroupBox>
+
+                        <GroupBox Header="TXT 专属（PRD 7.6）" DataContext="{Binding SelectedFileText}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="字体" VerticalAlignment="Center" FontSize="11" />
+                                <TextBox Grid.Column="1" Text="{Binding FontFamily, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="1" Text="字号" VerticalAlignment="Center" FontSize="11" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FontSize, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="2" Text="行距" VerticalAlignment="Center" FontSize="11" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding LineSpacing, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="3" Text="行号" VerticalAlignment="Center" FontSize="11" />
+                                <CheckBox Grid.Row="3" Grid.Column="1" IsChecked="{Binding LineNumbers, Mode=TwoWay}" Margin="0,2" />
+                                <TextBlock Grid.Row="4" Text="Markdown" VerticalAlignment="Center" FontSize="11" />
+                                <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding DataContext.RenderModeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                          SelectedItem="{Binding RenderMode, Mode=TwoWay}" Margin="0,2" />
+                            </Grid>
+                        </GroupBox>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- 底部任务栏（PRD 11.4） -->
+        <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource BrushBorder}"
+                BorderThickness="0,1,0,0" Padding="10,6" Margin="0,6,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SummaryLine}" FontSize="12" VerticalAlignment="Center" Margin="0,0,16,0" />
+                    <TextBlock Text="{Binding PrintStatus}" FontSize="12" VerticalAlignment="Center"
+                               Foreground="{StaticResource BrushTextSecondary}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="保存任务" Style="{StaticResource SecondaryButton}" Command="{Binding SaveTaskCommand}" />
+                    <Button Content="导出 PDF" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPdfCommand}" />
+                    <Button Content="打印前检查" Style="{StaticResource SecondaryButton}" Command="{Binding PreflightAsyncCommand}" />
+                    <Button Content="一键批量打印" Command="{Binding PrintAllAsyncCommand}" Padding="18,8" FontWeight="Bold" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

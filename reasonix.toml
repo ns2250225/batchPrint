@@ -1,0 +1,2 @@
+[permissions]
+allow = ["Bash=dotnet --list-sdks; dotnet --list-runtimes", "Bash=dotnet --list-sdks 2>&1; Write-Host \"---\"; dotnet --version 2>&1", "Bash=Get-Command winget -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source; Get-Command choco -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source; Write-Host \"---arch---\"; $env:PROCESSOR_ARCHITECTURE"]

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>BatchPrint.Office</RootNamespace>
+    <AssemblyName>BatchPrint.Office</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
+    <PackageReference Include="Microsoft.Office.Interop.Word" Version="15.0.4420.1018" />
+    <PackageReference Include="Microsoft.Office.Interop.Excel" Version="15.0.4420.1018" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BatchPrint.Core\BatchPrint.Core.csproj" />
+  </ItemGroup>
+
+</Project>
