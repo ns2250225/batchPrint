@@ -156,7 +156,12 @@ public sealed partial class WorkspaceViewModel : ObservableObject
             var png = await Task.Run(() =>
             {
                 using var doc = pdfService.Open(pdfPath, file.Password);
-                return pdfService.RenderPage(doc, Math.Clamp(_previewIndex, 0, pdfService.GetPageCount(doc) - 1), 0.35);
+                var pageCount = pdfService.GetPageCount(doc);
+                var index = Math.Clamp(_previewIndex, 0, pageCount - 1);
+                // 按预览区目标宽度渲染（约 900 像素），保证清晰度（PRD 11.2 预览质量）
+                var (wPt, hPt) = pdfService.GetPageSize(doc, index);
+                var scale = Math.Clamp(900.0 / Math.Max(1.0, wPt), 0.5, 2.5);
+                return pdfService.RenderPage(doc, index, scale);
             });
             if (generation != _previewGeneration) return;
             var bmp = new BitmapImage();
@@ -414,58 +419,76 @@ public sealed partial class WorkspaceViewModel : ObservableObject
     [RelayCommand]
     private async Task PreflightAsync()
     {
-        await ConvertAllPendingAsync(print: true);
-        CurrentProject.Name = ProjectName;
-        CurrentProject.Files = Files.ToList();
-        var summary = _session.RunPreflight(CurrentProject);
-        ShowPreflight(summary, start: false);
+        try
+        {
+            await ConvertAllPendingAsync(print: true);
+            CurrentProject.Name = ProjectName;
+            CurrentProject.Files = Files.ToList();
+            var summary = _session.RunPreflight(CurrentProject);
+            ShowPreflight(summary, start: false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "打印前检查失败");
+            PrintStatus = $"打印前检查失败：{ex.Message}";
+            MessageBox.Show($"打印前检查失败：\n{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     [RelayCommand]
     private async Task PrintAllAsync()
     {
-        await ConvertAllPendingAsync(print: true);
-        CurrentProject.Name = ProjectName;
-        CurrentProject.Files = Files.ToList();
-
-        var summary = _session.RunPreflight(CurrentProject);
-        if (summary.ErrorCount > 0)
-        {
-            var msg = string.Join("\n", summary.Errors);
-            var r = MessageBox.Show($"存在 {summary.ErrorCount} 个错误，无法打印：\n{msg}\n\n仍要继续吗？",
-                "打印前检查", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            if (r != MessageBoxResult.Yes) return;
-        }
-        else if (summary.WarningCount > 0)
-        {
-            var msg = string.Join("\n", summary.Warnings);
-            var r = MessageBox.Show($"存在 {summary.WarningCount} 个警告：\n{msg}\n\n是否继续？",
-                "打印前检查", MessageBoxButton.YesNo, MessageBoxImage.Information);
-            if (r != MessageBoxResult.Yes) return;
-        }
-
-        var ok = ShowPreflight(summary, start: true);
-        if (!ok) return;
-
-        IsPrinting = true;
-        PrintStatus = "正在提交…";
         try
         {
-            await _session.StartPrintAsync(CurrentProject);
+            await ConvertAllPendingAsync(print: true);
+            CurrentProject.Name = ProjectName;
+            CurrentProject.Files = Files.ToList();
+
+            var summary = _session.RunPreflight(CurrentProject);
+            if (summary.ErrorCount > 0)
+            {
+                var msg = string.Join("\n", summary.Errors);
+                var r = MessageBox.Show($"存在 {summary.ErrorCount} 个错误，无法打印：\n{msg}\n\n仍要继续吗？",
+                    "打印前检查", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (r != MessageBoxResult.Yes) return;
+            }
+            else if (summary.WarningCount > 0)
+            {
+                var msg = string.Join("\n", summary.Warnings);
+                var r = MessageBox.Show($"存在 {summary.WarningCount} 个警告：\n{msg}\n\n是否继续？",
+                    "打印前检查", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                if (r != MessageBoxResult.Yes) return;
+            }
+
+            var ok = ShowPreflight(summary, start: true);
+            if (!ok) return;
+
+            IsPrinting = true;
+            PrintStatus = "正在提交…";
+            try
+            {
+                await _session.StartPrintAsync(CurrentProject);
+            }
+            catch (Exception ex)
+            {
+                PrintStatus = $"打印失败：{ex.Message}";
+                MessageBox.Show(ex.Message, "打印失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsPrinting = false;
+                if (CurrentProject.Status is BatchProjectStatus.AllCompleted or BatchProjectStatus.PartiallyCompleted)
+                {
+                    _history.MarkPrinted(CurrentProject);
+                    PrintStatus = "任务已提交至打印队列（详见打印队列页面）";
+                }
+            }
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "一键批量打印失败");
             PrintStatus = $"打印失败：{ex.Message}";
-            MessageBox.Show(ex.Message, "打印失败", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-        finally
-        {
-            IsPrinting = false;
-            if (CurrentProject.Status is BatchProjectStatus.AllCompleted or BatchProjectStatus.PartiallyCompleted)
-            {
-                _history.MarkPrinted(CurrentProject);
-                PrintStatus = "任务已提交至打印队列（详见打印队列页面）";
-            }
+            MessageBox.Show($"一键批量打印失败：\n{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

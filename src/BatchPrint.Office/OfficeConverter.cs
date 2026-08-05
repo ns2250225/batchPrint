@@ -3,15 +3,14 @@ using System.Runtime.InteropServices;
 using BatchPrint.Core.Enums;
 using BatchPrint.Core.Models;
 using Microsoft.Extensions.Logging;
-using Excel = Microsoft.Office.Interop.Excel;
-using Word = Microsoft.Office.Interop.Word;
 
 namespace BatchPrint.Office;
 
 /// <summary>Office COM 转换（PRD 16.1 第一层：Microsoft Office 原生处理）。
 /// 注意：必须在独立进程（Worker）中运行，避免主进程崩溃与 COM 残留（PRD 16.4）。
-/// 为避免依赖 Microsoft.Office.Core 程序集（MsoAutomationSecurity / MsoTriState），
-/// 相关值通过反射或字面量 0（可隐式转为枚举）设置。</summary>
+/// 全部通过 dynamic（COM 晚绑定）调用，不引用 Microsoft.Office.Interop.* 程序集，
+/// 避免未安装 Office 的机器上因缺失 office.dll（Microsoft.Office.Core）而加载失败。
+/// 枚举值来自 Interop 程序集反射（WdExportFormat.PDF=17 等），dynamic 传 int 由 COM 自动转枚举。</summary>
 public sealed class OfficeConverter
 {
     private readonly ILogger<OfficeConverter> _logger;
@@ -21,6 +20,20 @@ public sealed class OfficeConverter
 
     // msoAutomationSecurityForceDisable = 3（禁用宏，PRD 26.2）
     private const int MsoAutomationSecurityForceDisable = 3;
+
+    // Word 枚举值（Microsoft.Office.Interop.Word）
+    private const int WdExportFormatPdf = 17;
+    private const int WdExportOptimizeForPrint = 0;
+    private const int WdExportRangeAll = 0;
+    private const int WdExportItemDocumentContent = 0;
+    private const int WdExportCreateNoBookmarks = 0;
+
+    // Excel 枚举值（Microsoft.Office.Interop.Excel）
+    private const int XlTypePdf = 0;
+    private const int XlQualityStandard = 0;
+    private const int XlOrientationPortrait = 1;
+    private const int XlOrientationLandscape = 2;
+    private const int XlSheetVisible = -1;
 
     public OfficeConverter(ILogger<OfficeConverter> logger) => _logger = logger;
 
@@ -37,85 +50,90 @@ public sealed class OfficeConverter
     {
         return type switch
         {
-            DocumentType.Word => ConvertWord(inputPath, settings, outputDir),
+            DocumentType.Word => ConvertWord(inputPath, outputDir),
             DocumentType.Excel => ConvertExcel(inputPath, settings, outputDir),
             DocumentType.PowerPoint => ConvertPowerPoint(inputPath, settings, outputDir),
             _ => throw new NotSupportedException($"Office 转换不支持类型 {type}"),
         };
     }
 
-    private string ConvertWord(string inputPath, FilePrintSettings settings, string outputDir)
+    private string ConvertWord(string inputPath, string outputDir)
     {
-        Word.Application? app = null;
-        Word.Document? doc = null;
+        dynamic? app = null;
+        dynamic? doc = null;
         try
         {
-            app = new Word.Application { Visible = false, DisplayAlerts = Word.WdAlertLevel.wdAlertsNone };
+            var type = Type.GetTypeFromProgID(WordProgId)
+                ?? throw new InvalidOperationException("未安装 Microsoft Word");
+            app = Activator.CreateInstance(type);
+            app.Visible = false;
+            app.DisplayAlerts = 0; // wdAlertsNone
             SetProperty(app, "AutomationSecurity", MsoAutomationSecurityForceDisable);
 
-            doc = app.Documents.Open(inputPath, ReadOnly: true, AddToRecentFiles: false, Visible: false);
+            doc = app.Documents.Open(FileName: inputPath, ReadOnly: true, AddToRecentFiles: false, Visible: false);
             var pdfPath = Path.Combine(outputDir, $"{Guid.NewGuid():N}.pdf");
 
-            // 页码过滤策略（PRD 15.2）：转换层全量导出，页码范围（all/odd/even/reverse/离散页）
-            // 由打印渲染管线统一过滤（PrintPageRenderer 调用 PageRangeParser），
-            // 避免 Word 导出接口对奇偶/离散页枚举超大页数导致挂死。
-            doc.ExportAsFixedFormat(pdfPath, Word.WdExportFormat.wdExportFormatPDF, false,
-                Word.WdExportOptimizeFor.wdExportOptimizeForPrint,
-                Word.WdExportRange.wdExportAllDocument, 1, int.MaxValue, Word.WdExportItem.wdExportDocumentContent,
-                true, true, Word.WdExportCreateBookmarks.wdExportCreateNoBookmarks, true, true, false);
+            // 页码过滤（PRD 15.2）：转换层全量导出，页码范围由打印渲染管线统一过滤
+            doc.ExportAsFixedFormat(pdfPath, WdExportFormatPdf, false, WdExportOptimizeForPrint,
+                WdExportRangeAll, 1, int.MaxValue, WdExportItemDocumentContent,
+                true, true, WdExportCreateNoBookmarks, true, true, false);
             return pdfPath;
         }
         finally
         {
-            if (doc != null) { try { doc.Close(false); } catch { } Marshal.FinalReleaseComObject(doc); }
-            if (app != null) { try { app.Quit(); } catch { } Marshal.FinalReleaseComObject(app); }
+            try { if (doc != null) doc.Close(false); } catch { }
+            try { if (app != null) app.Quit(); } catch { }
             GC.Collect(); GC.WaitForPendingFinalizers();
         }
     }
 
     private string ConvertExcel(string inputPath, FilePrintSettings settings, string outputDir)
     {
-        Excel.Application? app = null;
-        Excel.Workbook? wb = null;
+        dynamic? app = null;
+        dynamic? wb = null;
         try
         {
-            app = new Excel.Application { Visible = false, DisplayAlerts = false };
+            var type = Type.GetTypeFromProgID(ExcelProgId)
+                ?? throw new InvalidOperationException("未安装 Microsoft Excel");
+            app = Activator.CreateInstance(type);
+            app.Visible = false;
+            app.DisplayAlerts = false;
             SetProperty(app, "AutomationSecurity", MsoAutomationSecurityForceDisable);
-            wb = app.Workbooks.Open(inputPath, ReadOnly: true, UpdateLinks: 0);
 
+            wb = app.Workbooks.Open(inputPath, ReadOnly: true, UpdateLinks: 0);
             var ex = settings.Excel;
             ApplyExcelPageSetup(wb, ex, settings.Orientation);
 
             var pdfPath = Path.Combine(outputDir, $"{Guid.NewGuid():N}.pdf");
-            Excel.XlFixedFormatQuality quality = Excel.XlFixedFormatQuality.xlQualityStandard;
             if (ex.PrintScope == ExcelPrintScope.ActiveSheet)
             {
-                ((Excel.Worksheet)wb.ActiveSheet).ExportAsFixedFormat(Excel.XlFixedFormatType.xlTypePDF, pdfPath, quality, true, false);
+                dynamic ws = wb.ActiveSheet;
+                ws.ExportAsFixedFormat(XlTypePdf, pdfPath, XlQualityStandard, true, false);
             }
             else
             {
-                wb.ExportAsFixedFormat(Excel.XlFixedFormatType.xlTypePDF, pdfPath, quality, true, false);
+                wb.ExportAsFixedFormat(XlTypePdf, pdfPath, XlQualityStandard, true, false);
             }
             return pdfPath;
         }
         finally
         {
-            if (wb != null) { try { wb.Close(false); } catch { } Marshal.FinalReleaseComObject(wb); }
-            if (app != null) { try { app.Quit(); } catch { } Marshal.FinalReleaseComObject(app); }
+            try { if (wb != null) wb.Close(false); } catch { }
+            try { if (app != null) app.Quit(); } catch { }
             GC.Collect(); GC.WaitForPendingFinalizers();
         }
     }
 
-    private void ApplyExcelPageSetup(Excel.Workbook wb, ExcelPrintSettings ex, OrientationMode orientation)
+    private void ApplyExcelPageSetup(dynamic wb, ExcelPrintSettings ex, OrientationMode orientation)
     {
-        foreach (Excel.Worksheet ws in wb.Worksheets)
+        foreach (dynamic ws in wb.Worksheets)
         {
-            if (ws.Visible != Excel.XlSheetVisibility.xlSheetVisible) continue;
             try
             {
-                var ps = ws.PageSetup;
-                if (orientation == OrientationMode.Landscape) ps.Orientation = Excel.XlPageOrientation.xlLandscape;
-                else if (orientation == OrientationMode.Portrait) ps.Orientation = Excel.XlPageOrientation.xlPortrait;
+                if (ws.Visible != XlSheetVisible) continue; // 仅可见工作表
+                dynamic ps = ws.PageSetup;
+                if (orientation == OrientationMode.Landscape) ps.Orientation = XlOrientationLandscape;
+                else if (orientation == OrientationMode.Portrait) ps.Orientation = XlOrientationPortrait;
 
                 if (ex.FitToSinglePage)
                 {
@@ -142,7 +160,7 @@ public sealed class OfficeConverter
 
                 ps.PrintGridlines = ex.PrintGridLines;
                 ps.PrintHeadings = ex.PrintHeadings;
-                if (!string.IsNullOrEmpty(ex.PrintArea)) ws.PageSetup.PrintArea = ex.PrintArea;
+                if (!string.IsNullOrEmpty(ex.PrintArea)) ps.PrintArea = ex.PrintArea;
             }
             catch { /* 单个工作表设置失败不影响整体 */ }
         }
@@ -150,12 +168,11 @@ public sealed class OfficeConverter
 
     private string ConvertPowerPoint(string inputPath, FilePrintSettings settings, string outputDir)
     {
-        // 使用 dynamic 避免对 office.dll（MsoTriState）的程序集依赖
         dynamic? app = null;
         dynamic? pres = null;
         try
         {
-            var type = Type.GetTypeFromProgID("PowerPoint.Application")
+            var type = Type.GetTypeFromProgID(PowerPointProgId)
                 ?? throw new InvalidOperationException("未安装 Microsoft PowerPoint");
             app = Activator.CreateInstance(type);
             // Open(FileName, ReadOnly=msoFalse(0), Untitled=msoFalse(0), WithWindow=msoFalse(0))
