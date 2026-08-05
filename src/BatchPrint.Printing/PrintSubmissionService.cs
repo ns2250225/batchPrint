@@ -50,8 +50,11 @@ public sealed class PrintSubmissionService : IPrintSubmissionService
 
     private int SubmitCore(PlannedPrintJob job, IReadOnlyList<PrintFileItem> files, CancellationToken ct)
     {
-        // 1. 渲染所有页面位图（PRD 17.2 栅格化打印路径）
-        var pages = _pageRenderer.RenderForPrintAsync(job, files, ct: ct).GetAwaiter().GetResult();
+        // 1. 渲染所有页面位图（PRD 17.2 栅格化打印路径）。
+        //    渲染 DPI 必须不低于打印机输出分辨率，否则位图放大打印会模糊；
+        //    同时设上限防止 A4@600DPI（约 140MB/页）内存溢出。
+        var renderDpi = Math.Clamp(job.Ticket.Dpi ?? 300, 300, 450);
+        var pages = _pageRenderer.RenderForPrintAsync(job, files, renderDpi, ct).GetAwaiter().GetResult();
         if (pages.Count == 0) throw new InvalidOperationException("任务没有可打印的页面");
 
         // 2. 打开打印队列并构建 PrintTicket

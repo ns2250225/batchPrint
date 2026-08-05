@@ -17,7 +17,7 @@ public sealed class PrintPageRenderer : IPrintPageRenderer
     public Task<IReadOnlyList<RenderedPage>> RenderForPrintAsync(
         PlannedPrintJob job,
         IReadOnlyList<PrintFileItem> files,
-        double renderDpi = 200,
+        double renderDpi = 300,
         CancellationToken ct = default)
     {
         return Task.Run(() =>

@@ -155,7 +155,9 @@ public sealed class DocumentConversionService : IDocumentConversionService
             return Task.FromResult(new ConversionResult { Success = false, Error = "图片解码失败" });
 
         var (paperW, paperH) = GetPaper(item.Settings.PaperSize, item.Settings.Orientation);
-        var imposed = ImageImposer.Impose(item.Settings.Image, pages, paperW, paperH, 200, new[] { item.FilePath });
+        // 按图片设置的分辨率渲染（默认 300 DPI，保证打印清晰度）
+        var dpi = Math.Clamp(item.Settings.Image.Dpi <= 0 ? 300 : item.Settings.Image.Dpi, 200, 600);
+        var imposed = ImageImposer.Impose(item.Settings.Image, pages, paperW, paperH, dpi, new[] { item.FilePath });
         var pdfPath = _cache.CreateTempFile(".pdf", "img");
         var bitmaps = imposed.Select(b => (b, paperW, paperH)).ToList();
         SkiaPdfBuilder.CreatePdfFromBitmaps(pdfPath, bitmaps);
