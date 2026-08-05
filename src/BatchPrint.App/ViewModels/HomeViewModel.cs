@@ -19,7 +19,9 @@ public sealed partial class HomeViewModel : ObservableObject
     private readonly ITemplateService _templates;
     private readonly IEnvironmentService _environment;
     private readonly WorkspaceViewModel _workspace;
-    private readonly MainViewModel _main;
+
+    /// <summary>请求切换到工作台（由 MainViewModel 订阅，避免循环依赖）</summary>
+    public event Action? OpenWorkspaceRequested;
 
     public ObservableCollection<PrinterInfo> Printers { get; } = new();
     public ObservableCollection<HistoryEntry> RecentTasks { get; } = new();
@@ -40,8 +42,7 @@ public sealed partial class HomeViewModel : ObservableObject
         IHistoryService history,
         ITemplateService templates,
         IEnvironmentService environment,
-        WorkspaceViewModel workspace,
-        MainViewModel main)
+        WorkspaceViewModel workspace)
     {
         _import = import;
         _discovery = discovery;
@@ -49,7 +50,6 @@ public sealed partial class HomeViewModel : ObservableObject
         _templates = templates;
         _environment = environment;
         _workspace = workspace;
-        _main = main;
         foreach (var t in _templates.GetBuiltInTemplates().Take(4)) QuickTemplates.Add(t);
     }
 
@@ -117,7 +117,7 @@ public sealed partial class HomeViewModel : ObservableObject
                 return;
             }
             _workspace.LoadFiles(items);
-            _main.OpenWorkspace();
+            OpenWorkspaceRequested?.Invoke();
             StatusMessage = $"已导入 {items.Count} 个文件";
         }
         finally
@@ -134,7 +134,7 @@ public sealed partial class HomeViewModel : ObservableObject
         if (project != null)
         {
             _workspace.LoadProject(project);
-            _main.OpenWorkspace();
+            OpenWorkspaceRequested?.Invoke();
         }
     }
 
@@ -143,7 +143,7 @@ public sealed partial class HomeViewModel : ObservableObject
     {
         if (template == null) return;
         _workspace.ApplyTemplate(template);
-        _main.OpenWorkspace();
+        OpenWorkspaceRequested?.Invoke();
     }
 
     [RelayCommand]

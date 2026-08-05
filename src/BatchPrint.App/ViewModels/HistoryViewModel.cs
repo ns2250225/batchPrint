@@ -13,18 +13,19 @@ public sealed partial class HistoryViewModel : ObservableObject
 {
     private readonly IHistoryService _history;
     private readonly WorkspaceViewModel _workspace;
-    private readonly MainViewModel _main;
+
+    /// <summary>请求切换到工作台（由 MainViewModel 订阅，避免循环依赖）</summary>
+    public event Action? OpenWorkspaceRequested;
 
     public ObservableCollection<HistoryEntry> Entries { get; } = new();
 
     [ObservableProperty]
     private HistoryEntry? _selectedEntry;
 
-    public HistoryViewModel(IHistoryService history, WorkspaceViewModel workspace, MainViewModel main)
+    public HistoryViewModel(IHistoryService history, WorkspaceViewModel workspace)
     {
         _history = history;
         _workspace = workspace;
-        _main = main;
         Refresh();
     }
 
@@ -53,7 +54,7 @@ public sealed partial class HistoryViewModel : ObservableObject
             if (r != MessageBoxResult.Yes) return;
         }
         _workspace.LoadProject(project);
-        _main.OpenWorkspace();
+        OpenWorkspaceRequested?.Invoke();
     }
 
     [RelayCommand]

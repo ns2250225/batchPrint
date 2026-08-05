@@ -57,6 +57,10 @@ public sealed partial class MainViewModel : ObservableObject
         NavItems.Add(new NavItem("历史记录", "\uD83D\uDCC5", history));
         NavItems.Add(new NavItem("设置", "\u2699", settings));
 
+        // 解耦导航：子页面通过事件请求切换工作台
+        home.OpenWorkspaceRequested += OpenWorkspace;
+        history.OpenWorkspaceRequested += OpenWorkspace;
+
         SelectedNavItem = NavItems[0];
     }
 
