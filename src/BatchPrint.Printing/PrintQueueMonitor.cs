@@ -143,22 +143,14 @@ public sealed class PrintQueueMonitor : IPrintQueueMonitor, IDisposable
         return Task.FromResult(_last.TryGetValue(key, out var info) ? info : null);
     }
 
-    public Task PauseAsync(string printerName, int jobId) => DoJob(printerName, jobId, j => j.Pause());
-    public Task ResumeAsync(string printerName, int jobId) => DoJob(printerName, jobId, j => j.Resume());
-    public Task CancelAsync(string printerName, int jobId) => DoJob(printerName, jobId, j => j.Cancel());
+    public Task PauseAsync(string printerName, int jobId) => DoJobControl(printerName, jobId, SpoolerNative.Pause);
+    public Task ResumeAsync(string printerName, int jobId) => DoJobControl(printerName, jobId, SpoolerNative.Resume);
+    public Task CancelAsync(string printerName, int jobId) => DoJobControl(printerName, jobId, SpoolerNative.Cancel);
 
-    private static Task DoJob(string printerName, int jobId, Action<PrintSystemJobInfo> action)
+    /// <summary>暂停/恢复/取消通过 Win32 SetJob 实现（System.Printing 的 Pause/Resume/Cancel 不支持）</summary>
+    private static Task DoJobControl(string printerName, int jobId, Action<string, int> action)
     {
-        return Task.Run(() =>
-        {
-            using var server = new LocalPrintServer();
-            using var queue = server.GetPrintQueue(printerName);
-            queue.Refresh();
-            var job = queue.GetPrintJobInfoCollection().FirstOrDefault(j => j.JobIdentifier == jobId);
-            if (job == null) throw new InvalidOperationException($"找不到任务 {jobId}");
-            action(job);
-            job.Commit();
-        });
+        return Task.Run(() => action(printerName, jobId));
     }
 
     public void Dispose()
