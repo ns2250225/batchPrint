@@ -31,13 +31,13 @@ public sealed partial class QueueViewModel : ObservableObject
         _monitor.QueueChanged += OnQueueChanged;
         _session.ProgressChanged += (_, e) =>
         {
-            Application.Current.Dispatcher.Invoke(() => StatusLine = e.Message);
+            Application.Current.Dispatcher.InvokeAsync(() => StatusLine = e.Message);
         };
     }
 
     private void OnQueueChanged(object? sender, QueueChangedEventArgs e)
     {
-        Application.Current.Dispatcher.Invoke(() =>
+        Application.Current.Dispatcher.InvokeAsync(() =>
         {
             var existing = Jobs.FirstOrDefault(j => j.PrinterName == e.PrinterName && j.JobId == e.Job.JobId);
             if (existing == null)

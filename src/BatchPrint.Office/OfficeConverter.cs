@@ -56,23 +56,12 @@ public sealed class OfficeConverter
             doc = app.Documents.Open(inputPath, ReadOnly: true, AddToRecentFiles: false, Visible: false);
             var pdfPath = Path.Combine(outputDir, $"{Guid.NewGuid():N}.pdf");
 
-            // 页码范围（PRD 15.2）：解析 settings.PageRange 的起止页
-            var kind = PageRangeKindOf(settings.PageRange);
-            var from = 1;
-            var to = int.MaxValue;
-            if (kind is PageRangeKind.Custom or PageRangeKind.Odd or PageRangeKind.Even)
-            {
-                var parsed = BatchPrint.Core.Utils.PageRangeParser.Parse(settings.PageRange, int.MaxValue);
-                if (parsed.Count > 0)
-                {
-                    from = parsed.Min();
-                    to = parsed.Max();
-                }
-            }
-
+            // 页码过滤策略（PRD 15.2）：转换层全量导出，页码范围（all/odd/even/reverse/离散页）
+            // 由打印渲染管线统一过滤（PrintPageRenderer 调用 PageRangeParser），
+            // 避免 Word 导出接口对奇偶/离散页枚举超大页数导致挂死。
             doc.ExportAsFixedFormat(pdfPath, Word.WdExportFormat.wdExportFormatPDF, false,
                 Word.WdExportOptimizeFor.wdExportOptimizeForPrint,
-                Word.WdExportRange.wdExportFromTo, from, to, Word.WdExportItem.wdExportDocumentContent,
+                Word.WdExportRange.wdExportAllDocument, 1, int.MaxValue, Word.WdExportItem.wdExportDocumentContent,
                 true, true, Word.WdExportCreateBookmarks.wdExportCreateNoBookmarks, true, true, false);
             return pdfPath;
         }
@@ -207,15 +196,6 @@ public sealed class OfficeConverter
             try { if (app != null) app.Quit(); } catch { }
             GC.Collect(); GC.WaitForPendingFinalizers();
         }
-    }
-
-    private static PageRangeKind PageRangeKindOf(string range)
-    {
-        if (string.IsNullOrWhiteSpace(range) || range.Equals("all", StringComparison.OrdinalIgnoreCase)) return PageRangeKind.All;
-        if (range.Equals("odd", StringComparison.OrdinalIgnoreCase)) return PageRangeKind.Odd;
-        if (range.Equals("even", StringComparison.OrdinalIgnoreCase)) return PageRangeKind.Even;
-        if (range.Equals("reverse", StringComparison.OrdinalIgnoreCase)) return PageRangeKind.Reverse;
-        return PageRangeKind.Custom;
     }
 
     private static void SetProperty(object target, string name, object value)

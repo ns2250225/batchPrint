@@ -33,7 +33,7 @@ public sealed partial class PrintersViewModel : ObservableObject
         _discovery = discovery;
         _capability = capability;
         _settings = settings;
-        _discovery.PrintersChanged += (_, _) => Application.Current.Dispatcher.Invoke(RefreshCore);
+        _discovery.PrintersChanged += (_, _) => Application.Current.Dispatcher.InvokeAsync(RefreshCore);
     }
 
     public Task RefreshAsync()

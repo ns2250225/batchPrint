@@ -398,7 +398,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject
             try
             {
                 await _conversion.ConvertToPrintableAsync(f);
-                App.Current.Dispatcher.Invoke(() => UpdateSummary());
+                App.Current.Dispatcher.InvokeAsync(() => UpdateSummary());
             }
             finally
             {
