@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace BatchPrint.Core.Enums;
 
 /// <summary>文档类型</summary>
@@ -76,50 +78,75 @@ public enum PrintJobStatus
 /// <summary>单双面模式（PRD 15.3）</summary>
 public enum DuplexMode
 {
+    [Description("默认")]
     Default = 0,
+    [Description("单面")]
     OneSided = 1,
+    [Description("双面（长边翻转）")]
     TwoSidedLongEdge = 2,
+    [Description("双面（短边翻转）")]
     TwoSidedShortEdge = 3,
 }
 
 /// <summary>彩色模式（PRD 15.4）</summary>
 public enum ColorMode
 {
+    [Description("默认")]
     Default = 0,
+    [Description("彩色")]
     Color = 1,
+    [Description("灰度")]
     Grayscale = 2,
+    [Description("黑白")]
     BlackWhite = 3,
+    [Description("自动")]
     Auto = 4,
 }
 
 /// <summary>页面方向（PRD 15.6）</summary>
 public enum OrientationMode
 {
+    [Description("自动")]
     Auto = 0,
+    [Description("纵向")]
     Portrait = 1,
+    [Description("横向")]
     Landscape = 2,
+    [Description("保持原方向")]
     KeepOriginal = 3,
+    [Description("逐页判断")]
     PerPage = 4,
 }
 
 /// <summary>缩放方式（PRD 15.7）</summary>
 public enum ScaleMode
 {
+    [Description("实际大小")]
     ActualSize = 0,
+    [Description("适合可打印区域")]
     FitToPrintableArea = 1,
+    [Description("适合纸张")]
     FitToPaper = 2,
+    [Description("充满纸张")]
     FillPaper = 3,
+    [Description("超大缩至可打印")]
     ShrinkOversized = 4,
+    [Description("自定义")]
     Custom = 5,
+    [Description("自动旋转并居中")]
     AutoRotateAndCenter = 6,
 }
 
 /// <summary>打印质量（PRD 15.11）</summary>
 public enum PrintQualityMode
 {
+    [Description("默认")]
     Default = 0,
+    [Description("草稿")]
     Draft = 1,
+    [Description("标准")]
     Standard = 2,
+    [Description("高质量")]
     High = 3,
 }
 
@@ -147,11 +174,17 @@ public enum FileStartRule
 /// <summary>打印顺序（PRD 20.3）</summary>
 public enum PrintOrderMode
 {
+    [Description("严格按文件顺序")]
     StrictFileOrder = 0,
+    [Description("按打印机并行")]
     ParallelByPrinter = 1,
+    [Description("按打印机顺序")]
     SequentialByPrinter = 2,
+    [Description("按优先级")]
     ByPriority = 3,
+    [Description("小任务优先")]
     SmallJobFirst = 4,
+    [Description("大任务优先")]
     LargeJobFirst = 5,
 }
 
@@ -169,11 +202,17 @@ public enum PausePointKind
 /// <summary>Office 转换模式（PRD 16.3）</summary>
 public enum ConversionMode
 {
+    [Description("自动")]
     Auto = 0,
+    [Description("优先 Office")]
     PreferOffice = 1,
+    [Description("优先 LibreOffice")]
     PreferLibreOffice = 2,
+    [Description("仅 Office")]
     OnlyOffice = 3,
+    [Description("仅 LibreOffice")]
     OnlyLibreOffice = 4,
+    [Description("每次询问")]
     AskEachTime = 5,
 }
 
@@ -189,9 +228,13 @@ public enum ConversionEngine
 /// <summary>PDF 打印模式（PRD 17.2）</summary>
 public enum PdfPrintMode
 {
+    [Description("自动")]
     Auto = 0,
+    [Description("优先矢量")]
     VectorPreferred = 1,
+    [Description("兼容模式")]
     Compatible = 2,
+    [Description("始终栅格化")]
     AlwaysRasterize = 3,
 }
 
@@ -223,7 +266,9 @@ public enum ImageImpositionMode
 /// <summary>TXT 渲染模式</summary>
 public enum TextRenderMode
 {
+    [Description("纯文本")]
     PlainText = 0,
+    [Description("Markdown")]
     Markdown = 1,
 }
 

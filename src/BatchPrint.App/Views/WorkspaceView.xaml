@@ -8,6 +8,8 @@
         <conv:BooleanToDoubleConverter x:Key="BoolToDouble" />
         <conv:StatusToBrushConverter x:Key="StatusToBrush" />
         <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
+        <conv:EnumDescriptionConverter x:Key="EnumDesc" />
+        <conv:PrintOptionChineseConverter x:Key="OptionZh" />
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -148,16 +150,32 @@
                                 </Grid.RowDefinitions>
                                 <TextBlock Text="单双面" VerticalAlignment="Center" />
                                 <ComboBox Grid.Column="1" ItemsSource="{Binding DuplexOptions}"
-                                          SelectedItem="{Binding SelectedFile.Settings.Duplex, Mode=TwoWay}" Margin="0,2" />
+                                          SelectedItem="{Binding SelectedFile.Settings.Duplex, Mode=TwoWay}" Margin="0,2">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumDesc}}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <TextBlock Grid.Row="1" Text="彩色" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ColorOptions}"
-                                          SelectedItem="{Binding SelectedFile.Settings.Color, Mode=TwoWay}" Margin="0,2" />
+                                          SelectedItem="{Binding SelectedFile.Settings.Color, Mode=TwoWay}" Margin="0,2">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumDesc}}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <TextBlock Grid.Row="2" Text="方向" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding OrientationOptions}"
-                                          SelectedItem="{Binding SelectedFile.Settings.Orientation, Mode=TwoWay}" Margin="0,2" />
+                                          SelectedItem="{Binding SelectedFile.Settings.Orientation, Mode=TwoWay}" Margin="0,2">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumDesc}}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <TextBlock Grid.Row="3" Text="缩放" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding ScaleOptions}"
-                                          SelectedItem="{Binding SelectedFile.Settings.ScaleMode, Mode=TwoWay}" Margin="0,2" />
+                                          SelectedItem="{Binding SelectedFile.Settings.ScaleMode, Mode=TwoWay}" Margin="0,2">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumDesc}}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <TextBlock Grid.Row="4" Text="自定义%" VerticalAlignment="Center" />
                                 <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding SelectedFile.Settings.CustomScale, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
                                 <TextBlock Grid.Row="5" Text="每张纸页数" VerticalAlignment="Center" />
@@ -165,7 +183,11 @@
                                           SelectedItem="{Binding SelectedFile.Settings.PagesPerSheet, Mode=TwoWay}" Margin="0,2" />
                                 <TextBlock Grid.Row="6" Text="质量" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding QualityOptions}"
-                                          SelectedItem="{Binding SelectedFile.Settings.Quality, Mode=TwoWay}" Margin="0,2" />
+                                          SelectedItem="{Binding SelectedFile.Settings.Quality, Mode=TwoWay}" Margin="0,2">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumDesc}}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <TextBlock Grid.Row="7" Text="手动双面" VerticalAlignment="Center" />
                                 <CheckBox Grid.Row="7" Grid.Column="1" IsChecked="{Binding SelectedFile.Settings.ManualDuplex, Mode=TwoWay}"
                                           ToolTip="先打印奇数页，提示翻转后打印偶数页（PRD 15.3）" Margin="0,2" />
@@ -186,13 +208,25 @@
                                 </Grid.RowDefinitions>
                                 <TextBlock Text="纸张" VerticalAlignment="Center" />
                                 <ComboBox Grid.Column="1" ItemsSource="{Binding PaperSizes}" IsEditable="True"
-                                          Text="{Binding SelectedFile.Settings.PaperSize, Mode=TwoWay}" Margin="0,2" />
+                                          Text="{Binding SelectedFile.Settings.PaperSize, Mode=TwoWay, Converter={StaticResource OptionZh}, ConverterParameter=size}" Margin="0,2">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource OptionZh}, ConverterParameter=size}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <TextBlock Grid.Row="1" Text="纸盒" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding PaperSources}" IsEditable="True"
-                                          Text="{Binding SelectedFile.Settings.PaperSource, Mode=TwoWay}" Margin="0,2" />
+                                          Text="{Binding SelectedFile.Settings.PaperSource, Mode=TwoWay, Converter={StaticResource OptionZh}, ConverterParameter=source}" Margin="0,2">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource OptionZh}, ConverterParameter=source}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <TextBlock Grid.Row="2" Text="介质" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding MediaTypes}" IsEditable="True"
-                                          Text="{Binding SelectedFile.Settings.MediaType, Mode=TwoWay}" Margin="0,2" />
+                                          Text="{Binding SelectedFile.Settings.MediaType, Mode=TwoWay, Converter={StaticResource OptionZh}, ConverterParameter=media}" Margin="0,2">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource OptionZh}, ConverterParameter=media}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <TextBlock Grid.Row="3" Text="DPI" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding DpiValues}"
                                           SelectedValue="{Binding SelectedFile.Settings.Dpi, Mode=TwoWay}" Margin="0,2" />
@@ -311,7 +345,11 @@
                                 <CheckBox Grid.Row="3" Grid.Column="1" IsChecked="{Binding LineNumbers, Mode=TwoWay}" Margin="0,2" />
                                 <TextBlock Grid.Row="4" Text="Markdown" VerticalAlignment="Center" FontSize="11" />
                                 <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding DataContext.RenderModeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                          SelectedItem="{Binding RenderMode, Mode=TwoWay}" Margin="0,2" />
+                                          SelectedItem="{Binding RenderMode, Mode=TwoWay}" Margin="0,2">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumDesc}}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                             </Grid>
                         </GroupBox>
                     </StackPanel>
