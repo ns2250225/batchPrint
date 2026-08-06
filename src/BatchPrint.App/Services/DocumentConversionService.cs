@@ -319,11 +319,21 @@ public sealed class DocumentConversionService : IDocumentConversionService
 
     private static string WorkerPath()
     {
-        var dir = AppContext.BaseDirectory;
-        var p1 = Path.Combine(dir, "BatchPrint.Worker.exe");
-        if (File.Exists(p1)) return p1;
-        var p2 = Path.Combine(dir, "..\\..\\..\\..\\BatchPrint.Worker\\bin\\Debug\\net8.0-windows\\BatchPrint.Worker.exe");
-        return File.Exists(p2) ? Path.GetFullPath(p2) : p1;
+        // 单文件模式下 AppContext.BaseDirectory 是临时解压目录，必须优先用 exe 真实所在目录
+        var candidates = new[]
+        {
+            Environment.ProcessPath != null ? Path.GetDirectoryName(Environment.ProcessPath) : null,
+            AppContext.BaseDirectory,
+        };
+        foreach (var dir in candidates)
+        {
+            if (dir == null) continue;
+            var p = Path.Combine(dir, "BatchPrint.Worker.exe");
+            if (File.Exists(p)) return p;
+        }
+        // 开发环境回退：源码树的 Debug 输出
+        var dev = Path.Combine(AppContext.BaseDirectory, "..\\..\\..\\..\\BatchPrint.Worker\\bin\\Debug\\net8.0-windows\\BatchPrint.Worker.exe");
+        return File.Exists(dev) ? Path.GetFullPath(dev) : Path.Combine(AppContext.BaseDirectory, "BatchPrint.Worker.exe");
     }
 
     private static (double W, double H) GetPaper(string name, OrientationMode orientation)
