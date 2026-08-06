@@ -114,7 +114,7 @@ internal static class SpoolerNative
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool OpenPrinter(string pPrinterName, out IntPtr phPrinter, IntPtr pDefault);
 
-    [DllImport("winspool.drv", SetLastError = true)]
+    [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetJob(IntPtr hPrinter, uint jobId, int level, IntPtr pJob, int command);
 
@@ -122,7 +122,7 @@ internal static class SpoolerNative
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ClosePrinter(IntPtr hPrinter);
 
-    [DllImport("winspool.drv", SetLastError = true)]
+    [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EnumJobs(IntPtr hPrinter, uint firstJob, uint noJobs, uint level,
         IntPtr pJob, uint cbBuf, out uint pcbNeeded, out uint pcReturned);
