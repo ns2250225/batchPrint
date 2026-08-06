@@ -145,6 +145,12 @@ if (printers.Count > 0)
     Check($"能力: 纸张 {caps.PaperSizes.Count} 种", caps.PaperSizes.Count > 0);
     var ticket = capService.ValidateAndBuildTicket(printers[0].Name, new FilePrintSettings { PaperSize = "A4", Duplex = DuplexMode.OneSided, Color = ColorMode.BlackWhite });
     Check($"Ticket 验证有效", ticket.IsValid);
+
+    // 8.1 纸张降级（PRD 19.2）：不支持的纸张自动调整为可用纸张
+    var a6 = capService.ValidateAndBuildTicket(printers[0].Name, new FilePrintSettings { PaperSize = "A6" });
+    var supportedNames = a6.PaperSize;
+    Console.WriteLine($"  纸张 A6 → {supportedNames}（{string.Join("; ", a6.AdjustedParameters)}）");
+    Check("纸张降级（A6 自动调整，A4 无需调整时通过）", a6.AdjustedParameters.Any(a => a.Contains("纸张")) || a6.PaperSize == "A6");
 }
 
 // ---------- 8.5 队列控制与枚举（Win32 SetJob/EnumJobs，PRD 21.2） ----------

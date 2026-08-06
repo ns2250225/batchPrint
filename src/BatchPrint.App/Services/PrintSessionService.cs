@@ -52,6 +52,17 @@ public sealed class PrintSessionService : IAsyncDisposable
             job.Ticket.IsValid = ticket.IsValid;
             job.Ticket.AdjustedParameters = ticket.AdjustedParameters;
             job.Ticket.ConflictingParameters = ticket.ConflictingParameters;
+            // 应用校验后的降级参数（PRD 19.2）：否则提交时仍使用原始值，驱动会拒绝不支持的纸张
+            job.Ticket.PaperSize = ticket.PaperSize;
+            job.Ticket.PaperSource = ticket.PaperSource;
+            job.Ticket.MediaType = ticket.MediaType;
+            job.Ticket.Duplex = ticket.Duplex;
+            job.Ticket.Color = ticket.Color;
+            job.Ticket.Orientation = ticket.Orientation;
+            job.Ticket.Copies = ticket.Copies;
+            job.Ticket.Collate = ticket.Collate;
+            job.Ticket.Dpi = ticket.Dpi;
+            job.Ticket.Quality = ticket.Quality;
         }
         var summary = _planner.BuildCheckSummary(project, jobs);
         project.PlannedJobs = jobs.ToList();

@@ -61,6 +61,10 @@ public sealed class PrintSubmissionService : IPrintSubmissionService
         using var server = new LocalPrintServer();
         using var queue = server.GetPrintQueue(job.PrinterName);
         queue.Refresh();
+
+        // 提交前兜底校验纸张支持（PRD 22.1）：驱动不支持时给出明确中文错误，而非 Win32 晦涩异常
+        ValidatePaperSupport(queue, job);
+
         var ticket = PrintTicketBuilder.Build(queue, job.Ticket);
 
         // 3. 构建 FixedDocument（每张纸一个页面，位图 Uniform 适配）
@@ -106,6 +110,30 @@ public sealed class PrintSubmissionService : IPrintSubmissionService
             _logger.LogError(ex, "提交打印任务失败（打印机 {Printer}）", job.PrinterName);
             throw new InvalidOperationException($"提交打印任务失败：{ex.Message}", ex);
         }
+    }
+
+    /// <summary>提交前校验纸张是否在打印机能力范围内；不支持时抛明确错误（PRD 22.1 打印前检查）</summary>
+    private static void ValidatePaperSupport(PrintQueue queue, PlannedPrintJob job)
+    {
+        if (string.IsNullOrEmpty(job.Ticket.PaperSize)) return;
+        PrintCapabilities? caps;
+        try { caps = queue.GetPrintCapabilities(); }
+        catch { return; } // 能力读取失败时交由驱动自行处理
+        var supported = caps?.PageMediaSizeCapability?
+            .Select(p => p.PageMediaSizeName?.ToString())
+            .Where(n => !string.IsNullOrEmpty(n))
+            .Cast<string>()
+            .ToList() ?? new();
+        if (supported.Count == 0) return;
+
+        var requested = PrintTicketBuilder.ToPageMediaSize(job.Ticket.PaperSize)?.PageMediaSizeName?.ToString();
+        var ok = !string.IsNullOrEmpty(requested)
+                 && supported.Any(s => string.Equals(s, requested, StringComparison.OrdinalIgnoreCase));
+        if (ok) return;
+
+        throw new InvalidOperationException(
+            $"打印机「{job.PrinterName}」不支持纸张「{job.Ticket.PaperSize}」。\n可用纸张：{string.Join("、", supported)}\n" +
+            "请在纸张栏选择支持的尺寸，或使用“打印前检查”自动调整为最接近的可用纸张。");
     }
 
     private static FixedDocument BuildFixedDocument(IReadOnlyList<RenderedPage> pages)

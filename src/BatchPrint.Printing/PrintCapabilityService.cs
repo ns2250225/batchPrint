@@ -110,11 +110,17 @@ public sealed class PrintCapabilityService : IPrintCapabilityService
                 return result;
             }
 
-            // 纸张验证与降级（PRD 19.2）
+            // 纸张验证与降级（PRD 19.2）：按实际尺寸选择最接近的可用纸张（而非固定 A4/首项）
             var supportedSizes = pc.PageMediaSizeCapability?.Select(SizeName).Where(n => !string.IsNullOrEmpty(n)).Cast<string>().ToList() ?? new();
             if (supportedSizes.Count > 0 && !supportedSizes.Contains(s.PaperSize, StringComparer.OrdinalIgnoreCase))
             {
-                var fallback = supportedSizes.Contains("A4") ? "A4" : supportedSizes[0];
+                var (reqW, reqH) = GetPaperMm(s.PaperSize);
+                var fallback = supportedSizes
+                    .Select(n => (Name: n, Paper: GetPaperMm(n)))
+                    .Where(x => x.Paper.W > 0)
+                    .OrderBy(x => Math.Pow(x.Paper.W - reqW, 2) + Math.Pow(x.Paper.H - reqH, 2))
+                    .Select(x => x.Name)
+                    .FirstOrDefault() ?? supportedSizes[0];
                 result.PaperSize = fallback;
                 result.AdjustedParameters.Add($"纸张：{s.PaperSize} → {fallback}");
             }
@@ -197,6 +203,22 @@ public sealed class PrintCapabilityService : IPrintCapabilityService
         if (s.Width.HasValue && s.Height.HasValue)
             return $"自定义 {s.Width.Value / 96.0 * 25.4:F0}x{s.Height.Value / 96.0 * 25.4:F0}mm";
         return null;
+    }
+
+    /// <summary>常见纸型毫米尺寸（用于纸张降级时选择最接近的可用纸张；未知纸型返回 0）</summary>
+    private static (double W, double H) GetPaperMm(string name)
+    {
+        return name.ToUpperInvariant() switch
+        {
+            "A0" or "ISOA0" => (841, 1189), "A1" or "ISOA1" => (594, 841), "A2" or "ISOA2" => (420, 594), "A3" or "ISOA3" => (297, 420),
+            "A4" or "ISOA4" => (210, 297), "A5" or "ISOA5" => (148, 210), "A6" or "ISOA6" => (105, 148), "A7" or "ISOA7" => (74, 105),
+            "A8" or "ISOA8" => (52, 74), "B4" or "ISOB4" => (250, 353), "B5" or "ISOB5" => (176, 250),
+            "JISB4" => (257, 364), "JISB5" => (182, 257), "LETTER" or "NORTHAMERICALETTER" => (216, 279),
+            "LEGAL" or "NORTHAMERICALEGAL" => (216, 356), "TABLOID" or "NORTHAMERICATABLOID" => (279, 432),
+            "LEDGER" or "NORTHAMERICALEDGER" => (432, 279), "EXECUTIVE" or "NORTHAMERICAEXECUTIVE" => (184, 267),
+            "STATEMENT" or "NORTHAMERICASTATEMENT" => (140, 216), "FOLIO" => (210, 330), "QUARTO" => (215, 275),
+            _ => (0, 0),
+        };
     }
 
     private static string BinName(InputBin? bin) => bin switch
