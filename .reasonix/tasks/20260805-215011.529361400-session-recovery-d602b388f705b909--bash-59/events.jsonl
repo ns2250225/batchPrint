@@ -1,0 +1,2 @@
+{"sequence":1,"timestamp":"2026-08-06T08:00:31.9720799+08:00","event_type":"state_change","task_id":"20260805-215011.529361400-session-recovery-d602b388f705b909--bash-59","session_id":"20260805-215011.529361400-session-recovery-d602b388f705b909","state":"running","runtime_state":"alive"}
+{"sequence":2,"timestamp":"2026-08-06T08:00:43.7090851+08:00","event_type":"state_change","task_id":"20260805-215011.529361400-session-recovery-d602b388f705b909--bash-59","session_id":"20260805-215011.529361400-session-recovery-d602b388f705b909","state":"succeeded","runtime_state":"exited"}

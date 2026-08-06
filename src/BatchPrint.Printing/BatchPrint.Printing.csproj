@@ -14,4 +14,8 @@
     <ProjectReference Include="..\BatchPrint.Core\BatchPrint.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="SmokeTest" />
+  </ItemGroup>
+
 </Project>

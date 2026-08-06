@@ -56,20 +56,18 @@ public sealed class PrintQueueMonitor : IPrintQueueMonitor, IDisposable
         {
             try
             {
-                using var server = new LocalPrintServer();
-                using var queue = server.GetPrintQueue(printer.Name);
-                queue.Refresh();
-                var jobs = queue.GetPrintJobInfoCollection();
+                // 用 Win32 EnumJobs 枚举（System.Printing 的 GetPrintJobInfoCollection 在某些打印机上返回空）
+                var jobs = SpoolerNative.EnumJobs(printer.Name);
                 foreach (var job in jobs)
                 {
-                    var info = Map(job, printer.Name);
-                    var key = (printer.Name, job.JobIdentifier);
+                    var info = MapNative(job, printer.Name);
+                    var key = (printer.Name, job.JobId);
                     var changed = !_last.TryGetValue(key, out var old) || !Same(old, info);
                     _last[key] = info;
                     if (changed) QueueChanged?.Invoke(this, new QueueChangedEventArgs { PrinterName = printer.Name, Job = info });
                 }
                 // 清理已消失的 job（标记为队列完成，PRD 21.4）
-                var currentKeys = queue.GetPrintJobInfoCollection().Select(j => (printer.Name, j.JobIdentifier)).ToHashSet();
+                var currentKeys = jobs.Select(j => (printer.Name, j.JobId)).ToHashSet();
                 foreach (var key in _last.Keys.Where(k => k.Item1 == printer.Name && !currentKeys.Contains(k)).ToList())
                 {
                     var gone = _last[key];
@@ -90,52 +88,45 @@ public sealed class PrintQueueMonitor : IPrintQueueMonitor, IDisposable
         }
     }
 
-    private static bool Same(PrintJobInfo a, PrintJobInfo b)
-        => a.Status == b.Status && a.PagesPrinted == b.PagesPrinted && a.IsPaused == b.IsPaused;
-
-    private static PrintJobInfo Map(PrintSystemJobInfo job, string printerName)
+    /// <summary>把 Win32 JOB_STATUS 位标志映射为应用任务状态</summary>
+    private static PrintJobInfo MapNative(NativeJob nj, string printerName)
     {
-        var s = job.JobStatus; // System.Printing.PrintJobStatus 标志位
+        var s = nj.Status;
         var status = CoreJobStatus.Submitted;
-        if (job.IsCompleted || job.IsPrinted || (s & System.Printing.PrintJobStatus.Completed) != 0) status = CoreJobStatus.QueueCompleted;
-        else if (job.IsInError || job.IsBlocked || (s & (System.Printing.PrintJobStatus.Error | System.Printing.PrintJobStatus.Blocked)) != 0) status = CoreJobStatus.Failed;
-        else if (job.IsDeleted || job.IsDeleting || (s & (System.Printing.PrintJobStatus.Deleted | System.Printing.PrintJobStatus.Deleting)) != 0) status = CoreJobStatus.Cancelled;
-        else if (job.IsPaused || (s & System.Printing.PrintJobStatus.Paused) != 0) status = CoreJobStatus.Paused;
-        else if (job.IsPrinting || (s & System.Printing.PrintJobStatus.Printing) != 0) status = CoreJobStatus.Printing;
-        else if (job.IsSpooling || (s & System.Printing.PrintJobStatus.Spooling) != 0) status = CoreJobStatus.Submitting;
-        else if (job.IsOffline || (s & System.Printing.PrintJobStatus.Offline) != 0) status = CoreJobStatus.NeedsUserAction;
-        else if (job.IsPaperOut || job.IsUserInterventionRequired || (s & (System.Printing.PrintJobStatus.PaperOut | System.Printing.PrintJobStatus.UserIntervention)) != 0) status = CoreJobStatus.NeedsUserAction;
+        if ((s & (SpoolerNative.StatusComplete | SpoolerNative.StatusPrinted)) != 0) status = CoreJobStatus.QueueCompleted;
+        else if ((s & (SpoolerNative.StatusError | SpoolerNative.StatusBlocked)) != 0) status = CoreJobStatus.Failed;
+        else if ((s & (SpoolerNative.StatusDeleted | SpoolerNative.StatusDeleting)) != 0) status = CoreJobStatus.Cancelled;
+        else if ((s & SpoolerNative.StatusPaused) != 0) status = CoreJobStatus.Paused;
+        else if ((s & SpoolerNative.StatusPrinting) != 0) status = CoreJobStatus.Printing;
+        else if ((s & SpoolerNative.StatusSpooling) != 0) status = CoreJobStatus.Submitting;
+        else if ((s & (SpoolerNative.StatusOffline | SpoolerNative.StatusPaperOut | SpoolerNative.StatusUserIntervention)) != 0) status = CoreJobStatus.NeedsUserAction;
 
         return new PrintJobInfo
         {
-            JobId = job.JobIdentifier,
-            JobName = job.Name,
+            JobId = nj.JobId,
+            JobName = nj.Document,
             PrinterName = printerName,
             Status = status,
-            TotalPages = job.NumberOfPages,
-            PagesPrinted = job.NumberOfPagesPrinted,
-            SubmittedAt = job.TimeJobSubmitted,
-            ErrorDescription = job.JobStatus.ToString(),
-            IsPaused = job.IsPaused,
-            IsCancelled = job.IsDeleted || job.IsDeleting,
-            IsCompleted = job.IsCompleted || job.IsPrinted,
-            IsFailed = job.IsInError || job.IsBlocked,
-            IsDeleted = job.IsDeleted || job.IsDeleting,
-            IsSpooling = job.IsSpooling,
-            IsPrinting = job.IsPrinting,
-            IsOffline = job.IsOffline,
-            IsOutOfPaper = job.IsPaperOut,
-            IsPaperJam = queueHasJam(job),
-            IsTonerLow = queueTonerLow(job),
-            DriverStatus = job.JobStatus.ToString(),
+            TotalPages = nj.TotalPages,
+            PagesPrinted = nj.PagesPrinted,
+            SubmittedAt = nj.Submitted,
+            ErrorDescription = $"JOB_STATUS=0x{s:X}",
+            IsPaused = (s & SpoolerNative.StatusPaused) != 0,
+            IsCancelled = (s & (SpoolerNative.StatusDeleted | SpoolerNative.StatusDeleting)) != 0,
+            IsCompleted = (s & (SpoolerNative.StatusComplete | SpoolerNative.StatusPrinted)) != 0,
+            IsFailed = (s & (SpoolerNative.StatusError | SpoolerNative.StatusBlocked)) != 0,
+            IsDeleted = (s & (SpoolerNative.StatusDeleted | SpoolerNative.StatusDeleting)) != 0,
+            IsSpooling = (s & SpoolerNative.StatusSpooling) != 0,
+            IsPrinting = (s & SpoolerNative.StatusPrinting) != 0,
+            IsOffline = (s & SpoolerNative.StatusOffline) != 0,
+            IsOutOfPaper = (s & SpoolerNative.StatusPaperOut) != 0,
+            DriverStatus = $"0x{s:X}",
         };
     }
 
-    private static bool queueHasJam(PrintSystemJobInfo job)
-        => (job.HostingPrintQueue?.QueueStatus & PrintQueueStatus.PaperJam) != 0;
+    private static bool Same(PrintJobInfo a, PrintJobInfo b)
+        => a.Status == b.Status && a.PagesPrinted == b.PagesPrinted && a.IsPaused == b.IsPaused;
 
-    private static bool queueTonerLow(PrintSystemJobInfo job)
-        => (job.HostingPrintQueue?.QueueStatus & (PrintQueueStatus.TonerLow | PrintQueueStatus.NoToner)) != 0;
 
     public Task<PrintJobInfo?> GetJobAsync(string printerName, int jobId)
     {
