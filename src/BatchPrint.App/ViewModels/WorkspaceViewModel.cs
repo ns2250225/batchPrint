@@ -98,9 +98,16 @@ public sealed partial class WorkspaceViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
-        foreach (var p in _discovery.GetPrinters()) Printers.Add(p);
+        RefreshPrinters();
         if (SelectedFile == null && Files.Count > 0) SelectedFile = Files[0];
         UpdateSummary();
+    }
+
+    /// <summary>幂等刷新打印机列表（WorkspaceView 每次进入都会调用 InitializeAsync，必须 Clear 再填充）</summary>
+    private void RefreshPrinters()
+    {
+        Printers.Clear();
+        foreach (var p in _discovery.GetPrinters()) Printers.Add(p);
     }
 
     public void LoadFiles(IReadOnlyList<PrintFileItem> items)
