@@ -1,7 +1,36 @@
-﻿bin/
+﻿# .NET 构建产物
+bin/
 obj/
-.vs/
 *.user
-Tests/
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio
+.vs/
+.vscode/
+.idea/
+
+# 发布产物（本地分发，不入库）
+dist/
+
+# 日志与崩溃报告
+*.log
+Logs/
+CrashReports/
+
+# 工具/临时文件
+.reasonix/
+*.tmp
+*.pdb
+*.ipdb
+*.iobj
+
+# 测试输出
 tests/SmokeTest/bin/
 tests/SmokeTest/obj/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
