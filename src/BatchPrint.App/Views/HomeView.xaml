@@ -43,6 +43,7 @@
                     <TextBlock Text="{Binding EnvironmentStatus.WordLabel, StringFormat=Microsoft Word：{0}, FallbackValue=Microsoft Word：检测中}" />
                     <TextBlock Text="{Binding EnvironmentStatus.ExcelLabel, StringFormat=Microsoft Excel：{0}}" />
                     <TextBlock Text="{Binding EnvironmentStatus.PowerPointLabel, StringFormat=Microsoft PowerPoint：{0}}" />
+                    <TextBlock Text="{Binding EnvironmentStatus.WpsLabel, StringFormat=WPS Office：{0}}" />
                     <TextBlock Text="{Binding EnvironmentStatus.LibreOfficeLabel, StringFormat=LibreOffice：{0}}" />
                     <TextBlock Text="{Binding EnvironmentStatus.PrintSpoolerRunning, StringFormat=打印服务：{0}}" />
                 </StackPanel>
