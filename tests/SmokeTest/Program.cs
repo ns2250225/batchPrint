@@ -166,6 +166,30 @@ Console.WriteLine("8.5 队列控制与枚举（Win32 SetJob/EnumJobs）");
     foreach (var nj in nativeJobs.Take(5))
         Console.WriteLine($"    #{nj.JobId} {nj.Document} status=0x{nj.Status:X} pages={nj.PagesPrinted}/{nj.TotalPages}");
     Check("EnumJobs 能枚举队列任务", nativeJobs.Count > 0);
+
+    // 清除已完成任务（SetJob JOB_CONTROL_DELETE）：删除第一个已完成(0x80)任务并确认消失
+    var finished = nativeJobs.FirstOrDefault(j => (j.Status & 0x80) != 0);
+    if (finished != null)
+    {
+        try
+        {
+            await monitor.DeleteAsync(printers[0].Name, finished.JobId);
+            var after = BatchPrint.Printing.SpoolerNative.EnumJobs(printers[0].Name);
+            var gone = !after.Any(j => j.JobId == finished.JobId);
+            Console.WriteLine($"  清除已完成任务 #{finished.JobId}（{finished.Document}）");
+            Check($"清除已完成任务（删除后 EnumJobs 不再包含 #{finished.JobId}）", gone);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"  清除任务失败：{ex.Message}");
+            Check("清除已完成任务", false);
+        }
+    }
+    else
+    {
+        Console.WriteLine("  队列中没有已完成(0x80)任务，跳过清除验证");
+        Check("清除已完成任务（跳过，无已完成任务）", true);
+    }
 }
 
 // ---------- 9. SQLite 存储 ----------

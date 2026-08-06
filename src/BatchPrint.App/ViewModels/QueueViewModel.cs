@@ -40,6 +40,12 @@ public sealed partial class QueueViewModel : ObservableObject
         Application.Current.Dispatcher.InvokeAsync(() =>
         {
             var existing = Jobs.FirstOrDefault(j => j.PrinterName == e.PrinterName && j.JobId == e.Job.JobId);
+            // 任务已从打印队列删除（清除/重命名后消失）：从列表移除，不再重新加入
+            if (e.Job.IsDeleted)
+            {
+                if (existing != null) Jobs.Remove(existing);
+                return;
+            }
             if (existing == null)
             {
                 Jobs.Add(new QueueItem(e.Job));
@@ -93,6 +99,43 @@ public sealed partial class QueueViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenQueue() => _discovery.GetPrinter(SelectedJob?.PrinterName ?? string.Empty);
+
+    /// <summary>清除队列中所有已完成/已取消/失败的任务（Win32 SetJob JOB_CONTROL_DELETE）</summary>
+    [RelayCommand]
+    private async Task ClearCompletedAsync()
+    {
+        var done = Jobs.Where(j => j.IsFinished).ToList();
+        if (done.Count == 0)
+        {
+            MessageBox.Show("没有可清除的已完成任务", "清除已完成", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var r = MessageBox.Show($"确定清除 {done.Count} 个已完成/已取消/失败的任务？",
+            "清除已完成", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (r != MessageBoxResult.Yes) return;
+
+        var ok = 0;
+        var errors = new List<string>();
+        foreach (var job in done)
+        {
+            try
+            {
+                await _monitor.DeleteAsync(job.PrinterName, job.JobId);
+                ok++;
+                Jobs.Remove(job);
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"#{job.JobId}（{job.PrinterName}）：{ex.Message}");
+            }
+        }
+        StatusLine = ok > 0 ? $"已清除 {ok} 个已完成任务" : "没有任务被清除";
+        if (errors.Count > 0)
+        {
+            MessageBox.Show("以下任务清除失败：\n" + string.Join("\n", errors),
+                "清除已完成", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
 }
 
 /// <summary>队列项（含可通知的展示包装）</summary>
@@ -124,6 +167,12 @@ public sealed class QueueItem : ObservableObject
         BatchPrint.Core.Enums.PrintJobStatus.NeedsUserAction => "需要用户处理",
         _ => "等待",
     };
+
+    /// <summary>终态任务（已完成/已取消/失败），可被"清除已完成"删除</summary>
+    public bool IsFinished => _inner.Status is
+        BatchPrint.Core.Enums.PrintJobStatus.QueueCompleted
+        or BatchPrint.Core.Enums.PrintJobStatus.Cancelled
+        or BatchPrint.Core.Enums.PrintJobStatus.Failed;
 
     public string ProgressText => TotalPages > 0 ? $"{PagesPrinted}/{TotalPages}" : "--";
 

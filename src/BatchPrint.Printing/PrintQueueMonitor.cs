@@ -137,6 +137,7 @@ public sealed class PrintQueueMonitor : IPrintQueueMonitor, IDisposable
     public Task PauseAsync(string printerName, int jobId) => DoJobControl(printerName, jobId, SpoolerNative.Pause);
     public Task ResumeAsync(string printerName, int jobId) => DoJobControl(printerName, jobId, SpoolerNative.Resume);
     public Task CancelAsync(string printerName, int jobId) => DoJobControl(printerName, jobId, SpoolerNative.Cancel);
+    public Task DeleteAsync(string printerName, int jobId) => DoJobControl(printerName, jobId, SpoolerNative.Delete);
 
     /// <summary>暂停/恢复/取消通过 Win32 SetJob 实现（System.Printing 的 Pause/Resume/Cancel 不支持）</summary>
     private static Task DoJobControl(string printerName, int jobId, Action<string, int> action)

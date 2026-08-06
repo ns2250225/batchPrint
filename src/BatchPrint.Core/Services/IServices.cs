@@ -66,6 +66,8 @@ public interface IPrintQueueMonitor
     Task PauseAsync(string printerName, int jobId);
     Task ResumeAsync(string printerName, int jobId);
     Task CancelAsync(string printerName, int jobId);
+    /// <summary>从打印队列中删除任务（JOB_CONTROL_DELETE，清除已完成/已取消/失败任务）</summary>
+    Task DeleteAsync(string printerName, int jobId);
 }
 
 public sealed class QueueChangedEventArgs : EventArgs

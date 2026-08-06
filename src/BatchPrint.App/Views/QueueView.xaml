@@ -17,6 +17,7 @@
             <Button Content="暂停" Style="{StaticResource SecondaryButton}" Command="{Binding PauseCommand}" />
             <Button Content="恢复" Style="{StaticResource SecondaryButton}" Command="{Binding ResumeCommand}" />
             <Button Content="取消" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" />
+            <Button Content="清除已完成" Style="{StaticResource SecondaryButton}" Command="{Binding ClearCompletedCommand}" ToolTip="删除队列中所有已完成/已取消/失败的任务" />
             <Button Content="打开打印队列" Style="{StaticResource SecondaryButton}" Command="{Binding OpenQueueCommand}" />
             <TextBlock Text="{Binding StatusLine}" VerticalAlignment="Center" Margin="12,0"
                        Foreground="{StaticResource BrushTextSecondary}" FontSize="12" />
