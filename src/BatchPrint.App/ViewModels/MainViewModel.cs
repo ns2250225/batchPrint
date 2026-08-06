@@ -74,7 +74,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var status = await Task.Run(() => _environment.Detect());
         EnvironmentLine = status.PrintSpoolerRunning
-            ? $"打印服务：正常 | 已连接打印机：{status.ConnectedPrinters} 台 | Word：{(status.WordInstalled ? "✓" : "✗")} | Excel：{(status.ExcelInstalled ? "✓" : "✗")} | PPT：{(status.PowerPointInstalled ? "✓" : "✗")} | LibreOffice：{(status.LibreOfficeInstalled ? "✓" : "✗")}"
+            ? $"打印服务：正常 | 已连接打印机：{status.ConnectedPrinters} 台 | Word：{(status.WordInstalled ? "✓" : "✗")} | Excel：{(status.ExcelInstalled ? "✓" : "✗")} | PPT：{(status.PowerPointInstalled ? "✓" : "✗")} | WPS：{(status.WpsInstalled ? "✓" : "✗")} | LibreOffice：{(status.LibreOfficeInstalled ? "✓" : "✗")}"
             : "打印服务：未运行！";
 
         await _home.RefreshAsync();

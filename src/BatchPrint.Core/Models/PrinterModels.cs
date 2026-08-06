@@ -116,6 +116,8 @@ public sealed class EnvironmentStatus
     public bool PowerPointInstalled { get; set; }
     public string? OfficeVersion { get; set; }
     public int OfficeBitness { get; set; }
+    public bool WpsInstalled { get; set; }
+    public string? WpsVersion { get; set; }
     public bool LibreOfficeInstalled { get; set; }
     public string? LibreOfficePath { get; set; }
     public string? LibreOfficeVersion { get; set; }
@@ -127,6 +129,7 @@ public sealed class EnvironmentStatus
     public string WordLabel => WordInstalled ? "已安装" : "未安装";
     public string ExcelLabel => ExcelInstalled ? "已安装" : "未安装";
     public string PowerPointLabel => PowerPointInstalled ? "已安装" : "未安装";
+    public string WpsLabel => WpsInstalled ? "已安装" : "未安装";
     public string LibreOfficeLabel => LibreOfficeInstalled ? "可用" : "不可用";
 }
 

@@ -24,6 +24,7 @@ public sealed class EnvironmentService : IEnvironmentService
             PowerPointInstalled = OfficeDetector.IsPowerPointInstalled(),
             OfficeVersion = OfficeDetector.GetVersion(),
             OfficeBitness = OfficeDetector.GetBitness(),
+            WpsInstalled = WpsDetector.IsWpsInstalled(),
             LibreOfficeInstalled = soffice != null,
             LibreOfficePath = soffice,
             LibreOfficeVersion = LibreOfficeDetector.GetVersion(soffice),

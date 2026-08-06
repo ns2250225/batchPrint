@@ -42,7 +42,21 @@ public static class Program
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(timeout));
 
-            if (engine == "libreoffice" || (engine == "auto" && !CanOffice(docType)))
+            if (engine == "wps")
+            {
+                if (!CanWps(docType))
+                {
+                    result.Error = $"该文件类型 {docType} 无法通过 WPS 转换";
+                    WriteResult(result);
+                    return 3;
+                }
+                var wps = new WpsConverter(NullLogger<WpsConverter>.Instance);
+                var wpsPdf = await Task.Run(() => wps.ConvertToPdf(input, docType, settings, outputDir), cts.Token);
+                result.Success = true;
+                result.PdfPath = wpsPdf;
+                result.Engine = "wps";
+            }
+            else if (engine == "libreoffice")
             {
                 var soffice = parsed.GetValueOrDefault("soffice") ?? BatchPrint.LibreOffice.LibreOfficeDetector.FindExecutable();
                 if (string.IsNullOrEmpty(soffice) || !File.Exists(soffice))
@@ -92,6 +106,8 @@ public static class Program
         DocumentType.PowerPoint => OfficeDetector.IsPowerPointInstalled(),
         _ => false,
     };
+
+    private static bool CanWps(DocumentType type) => WpsDetector.GetWpsType(type) != null;
 
     private static Dictionary<string, string> ParseArgs(string[] args)
     {

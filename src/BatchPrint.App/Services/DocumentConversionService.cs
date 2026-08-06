@@ -200,7 +200,7 @@ public sealed class DocumentConversionService : IDocumentConversionService
         return await ConvertTextAsync(item, ct);
     }
 
-    /// <summary>Office 文件：三层策略（PRD 16.1）</summary>
+    /// <summary>Office 文件：三层策略（PRD 16.1，含 WPS）</summary>
     private async Task<ConversionResult> ConvertOfficeAsync(PrintFileItem item, CancellationToken ct)
     {
         var mode = _settings.Get().ConversionMode;
@@ -208,44 +208,54 @@ public sealed class DocumentConversionService : IDocumentConversionService
         var canOffice = OfficeDetector.IsWordInstalled() && item.DocumentType == DocumentType.Word
                         || OfficeDetector.IsExcelInstalled() && item.DocumentType == DocumentType.Excel
                         || OfficeDetector.IsPowerPointInstalled() && item.DocumentType == DocumentType.PowerPoint;
+        var canWps = WpsDetector.GetWpsType(item.DocumentType) != null;
         var soffice = _settings.Get().LibreOfficePath ?? LibreOfficeDetector.FindExecutable();
         var canLibre = !string.IsNullOrEmpty(soffice) && File.Exists(soffice);
 
-        // 决策（PRD 16.3 转换模式设置）
-        var useOfficeFirst = mode switch
+        // 决策（PRD 16.3 转换模式设置）：Only*/Prefer* 仅用指定引擎（与既有 Prefer 语义一致，失败不降级）；
+        // Auto 按 Office → WPS → LibreOffice 顺序回退
+        string[] chain = mode switch
         {
-            ConversionMode.OnlyOffice => true,
-            ConversionMode.PreferOffice => true,
-            ConversionMode.OnlyLibreOffice => false,
-            ConversionMode.PreferLibreOffice => false,
-            _ => canOffice, // Auto：Office 优先
+            ConversionMode.OnlyOffice or ConversionMode.PreferOffice => new[] { "office" },
+            ConversionMode.OnlyWps or ConversionMode.PreferWps => new[] { "wps" },
+            ConversionMode.OnlyLibreOffice or ConversionMode.PreferLibreOffice => new[] { "libreoffice" },
+            _ => new[] { "office", "wps", "libreoffice" }, // Auto
         };
         if (mode == ConversionMode.OnlyOffice && !canOffice)
             return new ConversionResult { Success = false, Error = "未安装对应 Microsoft Office 组件，且当前设置为仅使用 Office" };
+        if (mode == ConversionMode.OnlyWps && !canWps)
+            return new ConversionResult { Success = false, Error = "未安装对应 WPS 组件，且当前设置为仅使用 WPS" };
         if (mode == ConversionMode.OnlyLibreOffice && !canLibre)
             return new ConversionResult { Success = false, Error = "LibreOffice 不可用，且当前设置为仅使用 LibreOffice" };
 
         var outputDir = Path.Combine(_cache.ConvertedDirectory, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
 
-        if (useOfficeFirst && canOffice)
+        var lastError = "";
+        foreach (var engine in chain)
         {
-            var r = await RunWorkerAsync(workerExe, item, "office", soffice, outputDir, ct);
+            var available = engine switch
+            {
+                "office" => canOffice,
+                "wps" => canWps,
+                "libreoffice" => canLibre,
+                _ => false,
+            };
+            if (!available) continue;
+
+            var r = await RunWorkerAsync(workerExe, item, engine, soffice, outputDir, ct);
             if (r.Success) return r;
-            if (mode is ConversionMode.OnlyOffice or ConversionMode.PreferOffice) return r; // 不降级
-            _logger.LogWarning("Office 转换失败，回退 LibreOffice：{Error}", r.Error);
+            lastError = r.Error ?? lastError;
+            _logger.LogWarning("{Engine} 转换失败：{Error}", engine, r.Error);
+            if (mode != ConversionMode.Auto) return r; // Only*/Prefer* 不降级
         }
-        if (canLibre)
-        {
-            var r = await RunWorkerAsync(workerExe, item, "libreoffice", soffice, outputDir, ct);
-            if (r.Success) return r;
-            if (mode == ConversionMode.OnlyLibreOffice) return r;
-            _logger.LogWarning("LibreOffice 转换失败：{Error}", r.Error);
-        }
+
         return new ConversionResult
         {
             Success = false,
-            Error = "Office 与 LibreOffice 均转换失败。建议使用原始 Office 软件将文件另存为 PDF 后重新添加（PRD 16.1 第三层）",
+            Error = string.IsNullOrEmpty(lastError)
+                ? "未找到可用的转换引擎（Microsoft Office / WPS / LibreOffice）。请安装其一，或使用原始软件将文件另存为 PDF 后重新添加（PRD 16.1 第三层）"
+                : $"Office/WPS/LibreOffice 均转换失败：{lastError}",
             Warnings = new[]
             {
                 new PrintWarning

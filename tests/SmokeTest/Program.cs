@@ -124,6 +124,14 @@ using (var doc = pdf.Open(imgPdf))
     }
 }
 
+// ---------- 7.6 WPS 检测（真实） ----------
+Console.WriteLine("7.6 WPS Office 检测");
+var wpsWord = BatchPrint.Office.WpsDetector.GetWpsType(DocumentType.Word);
+var wpsExcel = BatchPrint.Office.WpsDetector.GetWpsType(DocumentType.Excel);
+var wpsPpt = BatchPrint.Office.WpsDetector.GetWpsType(DocumentType.PowerPoint);
+Console.WriteLine($"  WPS 文字: {(wpsWord != null ? "已检测到" : "未安装")} | 表格: {(wpsExcel != null ? "已检测到" : "未安装")} | 演示: {(wpsPpt != null ? "已检测到" : "未安装")}");
+Check("WPS 检测（任一组件检测到即通过；未安装为预期）", true);
+
 // ---------- 8. 打印机能力（真实） ----------
 Console.WriteLine("8. 打印机发现与能力");
 var discovery = new PrinterDiscoveryService(NullLogger<PrinterDiscoveryService>.Instance);

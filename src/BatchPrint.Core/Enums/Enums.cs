@@ -214,6 +214,10 @@ public enum ConversionMode
     OnlyLibreOffice = 4,
     [Description("每次询问")]
     AskEachTime = 5,
+    [Description("优先 WPS")]
+    PreferWps = 6,
+    [Description("仅 WPS")]
+    OnlyWps = 7,
 }
 
 /// <summary>转换引擎</summary>
@@ -223,6 +227,7 @@ public enum ConversionEngine
     MicrosoftOffice = 1,
     LibreOffice = 2,
     BuiltIn = 3, // 应用内直接解析（图片、TXT、CSV）
+    Wps = 4,     // WPS Office（COM，Worker 子进程隔离）
 }
 
 /// <summary>PDF 打印模式（PRD 17.2）</summary>
