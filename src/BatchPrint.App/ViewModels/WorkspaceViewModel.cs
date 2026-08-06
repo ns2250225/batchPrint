@@ -160,6 +160,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject
             PreviewPageLabel = "无预览";
             return;
         }
+        // 切换文件时刷新打印能力到该文件的打印机（PRD 14.3：纸张/纸盒/介质选项跟随打印机）
+        OnSelectedPrinterChanged(value.Settings.PrinterName);
         UpdatePreviewAsync();
     }
 
@@ -347,11 +349,18 @@ public sealed partial class WorkspaceViewModel : ObservableObject
         MediaTypes.Clear();
         DpiValues.Clear();
         if (string.IsNullOrEmpty(printerName) || SelectedFile == null) return;
-        var caps = _capability.GetCapabilities(printerName);
-        foreach (var p in caps.PaperSizes) PaperSizes.Add(p);
-        foreach (var s in caps.PaperSources) PaperSources.Add(s);
-        foreach (var m in caps.MediaTypes) MediaTypes.Add(m);
-        foreach (var d in caps.Resolutions.OrderBy(x => x)) DpiValues.Add(d);
+        try
+        {
+            var caps = _capability.GetCapabilities(printerName);
+            foreach (var p in caps.PaperSizes) PaperSizes.Add(p);
+            foreach (var s in caps.PaperSources) PaperSources.Add(s);
+            foreach (var m in caps.MediaTypes) MediaTypes.Add(m);
+            foreach (var d in caps.Resolutions.OrderBy(x => x)) DpiValues.Add(d);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "获取打印机能力失败：{Printer}", printerName);
+        }
     }
 
     public void RaiseSettingsChanged()

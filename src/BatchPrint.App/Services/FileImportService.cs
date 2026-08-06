@@ -16,24 +16,30 @@ public sealed class FileImportService : IFileImportService
     private readonly ITemplateService _templates;
     private readonly ICacheService _cache;
     private readonly ISettingsService _settings;
+    private readonly IPrinterDiscoveryService _discovery;
 
     public FileImportService(
         ILogger<FileImportService> logger,
         IDocumentConversionService conversion,
         ITemplateService templates,
         ICacheService cache,
-        ISettingsService settings)
+        ISettingsService settings,
+        IPrinterDiscoveryService discovery)
     {
         _logger = logger;
         _conversion = conversion;
         _templates = templates;
         _cache = cache;
         _settings = settings;
+        _discovery = discovery;
     }
 
     public async Task<IReadOnlyList<PrintFileItem>> ImportFilesAsync(IEnumerable<string> paths, bool includeSubFolders = false)
     {
         var settings = _settings.Get();
+        var defaultPrinter = settings.UseWindowsDefaultPrinter
+            ? _discovery.GetDefaultPrinter()?.Name ?? string.Empty
+            : settings.DefaultPrinterName;
         var items = new List<PrintFileItem>();
         var files = new List<string>();
         foreach (var p in paths)
@@ -64,9 +70,14 @@ public sealed class FileImportService : IFileImportService
             {
                 item.DocumentType = FileFormatDetector.Detect(path);
                 item.ProcessStatus = FileProcessStatus.WaitingParse;
+
                 // 智能应用模板（PRD 23.3）
                 var matched = _templates.MatchTemplate(item);
                 if (matched != null) item.Settings = matched.Settings.Clone();
+
+                // 未指定打印机时填充默认打印机（PRD 14.3：纸张等能力选项跟随打印机）
+                if (string.IsNullOrEmpty(item.Settings.PrinterName) && !string.IsNullOrEmpty(defaultPrinter))
+                    item.Settings.PrinterName = defaultPrinter;
             }
             items.Add(item);
         }
