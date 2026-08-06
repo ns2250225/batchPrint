@@ -120,6 +120,15 @@ public sealed class PrintOptionChineseConverter : IValueConverter
         ["NorthAmericaExecutive"] = "行政公文纸", ["NorthAmericaTabloid"] = "小报",
         ["NorthAmericaLedger"] = "对开纸", ["NorthAmerica10x14"] = "10×14",
         ["NorthAmerica11x17"] = "11×17",
+        // 能力名（驱动返回的 PageMediaSizeName 字符串）→ 用户友好显示
+        ["ISOA0"] = "A0", ["ISOA1"] = "A1", ["ISOA2"] = "A2", ["ISOA3"] = "A3", ["ISOA4"] = "A4",
+        ["ISOA5"] = "A5", ["ISOA6"] = "A6", ["ISOA7"] = "A7", ["ISOA8"] = "A8", ["ISOA9"] = "A9",
+        ["ISOB4"] = "B4", ["ISOB5"] = "B5", ["JISB4"] = "B4", ["JISB5"] = "B5",
+        ["NorthAmericaStatement"] = "半信纸", ["USLetter"] = "信纸", ["USLegal"] = "法律用纸",
+        ["C5Envelope"] = "C5 信封", ["C6Envelope"] = "C6 信封", ["DLEnvelope"] = "DL 信封",
+        ["B5Envelope"] = "B5 信封", ["Number10Envelope"] = "10 号信封",
+        ["MonarchEnvelope"] = "Monarch 信封", ["PersonalEnvelope"] = "个人信封",
+        ["JapanesePostcard"] = "日本明信片", ["JapaneseEnvelope"] = "日本信封",
     };
 
     // 纸盒/来源

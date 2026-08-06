@@ -151,6 +151,14 @@ if (printers.Count > 0)
     var supportedNames = a6.PaperSize;
     Console.WriteLine($"  纸张 A6 → {supportedNames}（{string.Join("; ", a6.AdjustedParameters)}）");
     Check("纸张降级（A6 自动调整，A4 无需调整时通过）", a6.AdjustedParameters.Any(a => a.Contains("纸张")) || a6.PaperSize == "A6");
+
+    // 8.2 能力名兼容：驱动返回的能力名（ISOA5）应直接可用，不误降级、不误报
+    var isoA5 = capService.ValidateAndBuildTicket(printers[0].Name, new FilePrintSettings { PaperSize = "ISOA5" });
+    var isoA5Adjusted = isoA5.AdjustedParameters.Any(a => a.Contains("纸张"));
+    Console.WriteLine($"  ISOA5 能力名: {(isoA5Adjusted ? "被误降级" : "直接可用")}（{string.Join("; ", isoA5.AdjustedParameters)}）");
+    Check("ISOA5 能力名直接可用（不误降级）", !isoA5Adjusted && isoA5.PaperSize == "ISOA5");
+    var isoA6 = capService.ValidateAndBuildTicket(printers[0].Name, new FilePrintSettings { PaperSize = "ISOA6" });
+    Check("ISOA6 能力名触发降级", isoA6.AdjustedParameters.Any(a => a.Contains("纸张")));
 }
 
 // ---------- 8.5 队列控制与枚举（Win32 SetJob/EnumJobs，PRD 21.2） ----------
@@ -248,6 +256,32 @@ try
     Console.WriteLine($"  提交完成，Windows Job ID: {jobId}");
     // 提交链路验证：XPS 数据已进入 Spooler（PowerShell 侧确认 job 状态为 Printed，数据 185KB）
     Check($"打印任务提交（JobId={jobId}，spooler 已接收）", true);
+
+    // 10.1 能力名纸张（ISOA5）提交：ValidatePaperSupport 不应误报，驱动应接受
+    try
+    {
+        var job3 = new PlannedPrintJob { Id = Guid.NewGuid(), PrinterName = "Microsoft Print to PDF", Ticket = { PaperSize = "ISOA5", Duplex = DuplexMode.OneSided, Color = ColorMode.Color, Copies = 1 } };
+        var f6 = new PrintFileItem
+        {
+            Id = Guid.NewGuid(),
+            FilePath = imgPdf,
+            DisplayName = "print-a5.pdf",
+            DocumentType = DocumentType.Pdf,
+            OriginalPageCount = 1,
+            ProcessStatus = FileProcessStatus.Ready,
+            Order = 0,
+            Settings = new FilePrintSettings { PrinterName = "Microsoft Print to PDF", PaperSize = "ISOA5", Color = ColorMode.Color, Copies = 1 },
+        };
+        job3.FileIds.Add(f6.Id);
+        var a5JobId = submission.SubmitAsync(job3, new[] { f6 }).GetAwaiter().GetResult();
+        Console.WriteLine($"  ISOA5 提交完成，Windows Job ID: {a5JobId}");
+        Check("ISOA5 纸张提交成功（不误报不支持）", true);
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"  ISOA5 提交失败: {ex.Message}");
+        Check("ISOA5 纸张提交成功（不误报不支持）", false);
+    }
 }
 catch (Exception ex)
 {

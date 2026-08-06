@@ -112,7 +112,10 @@ public sealed class PrintCapabilityService : IPrintCapabilityService
 
             // 纸张验证与降级（PRD 19.2）：按实际尺寸选择最接近的可用纸张（而非固定 A4/首项）
             var supportedSizes = pc.PageMediaSizeCapability?.Select(SizeName).Where(n => !string.IsNullOrEmpty(n)).Cast<string>().ToList() ?? new();
-            if (supportedSizes.Count > 0 && !supportedSizes.Contains(s.PaperSize, StringComparer.OrdinalIgnoreCase))
+            // 规范化：用户友好名（A5）与能力名（ISOA5）统一按 PageMediaSizeName 比较
+            var reqSizeName = PrintTicketBuilder.ToPageMediaSize(s.PaperSize)?.PageMediaSizeName?.ToString();
+            if (supportedSizes.Count > 0 && (string.IsNullOrEmpty(reqSizeName)
+                || !supportedSizes.Contains(reqSizeName, StringComparer.OrdinalIgnoreCase)))
             {
                 var (reqW, reqH) = GetPaperMm(s.PaperSize);
                 var fallback = supportedSizes
