@@ -2,6 +2,12 @@
 
 基于 **PRD.md** 完整实现的 Windows 批量打印桌面应用（C# / .NET 8 / WPF）。
 
+## 快速使用
+
+- **发布版（推荐，零依赖）**：直接运行 `dist\BatchPrint.exe`（自包含单文件，约 170MB，已内嵌 .NET 8 运行时与 PDFium/Skia/SQLite 原生库）。**目标机器无需安装任何环境**，双击即用（需 Windows x64）。
+- **开发版**：需 .NET 8 SDK；`dotnet run --project src\BatchPrint.App`。
+- **可选功能依赖**：Office 文档（.docx/.xlsx/.pptx）转换需目标机器安装 Microsoft Office 或 LibreOffice，未安装时会提示"未检测到"，其余功能不受影响。
+
 ## 功能总览（对照 PRD）
 
 | 模块 | 说明 | 对应 PRD |
