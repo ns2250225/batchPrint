@@ -245,7 +245,10 @@ public sealed partial class WorkspaceViewModel : ObservableObject
                 SubscribeFile(item);
                 Files.Add(item);
             }
+            if (SelectedFile == null && Files.Count > 0) SelectedFile = Files[0];
             UpdateSummary();
+            // 触发转换（与首页导入一致），完成后通过属性通知刷新状态列与预览
+            _ = Task.Run(async () => await ConvertAllPendingAsync(print: false));
         }
     }
 
